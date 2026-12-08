@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>小朋友下樓梯</title>
+<meta name="claude:search" content="小朋友下樓梯是一款直式畫面的街機遊戲，復刻經典的 NS-Shaft：操控小人往下踩階梯，避開天花板尖刺。可選復古像素、現代扁平、賽博龐克三種風格，越往下階梯種類與障礙越多。可離線遊玩，為手機觸控設計。">
+<meta name="theme-color" content="#120f2a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+/* 版面：整頁一個舞台，canvas 置中；選單、暫停、結算三個 DOM 面板疊在上面 */
+:root{
+  --bg:#120f2a; --fg:#f4f0e0; --fg2:#a29cc9; --ac:#ffd23f; --ac-ink:#1a1033;
+  --panel:#1d1840; --edge:#000; --rad:0px; --shadow:6px 6px 0 #000;
+  --font:"Courier New",ui-monospace,"Noto Sans Mono CJK TC",monospace;
+  --hw:700; --ls:0;
+}
+body[data-theme="modern"]{
+  --bg:#e3f2ef; --fg:#16302b; --fg2:#5b7a73; --ac:#ff5d73; --ac-ink:#fff;
+  --panel:#ffffff; --edge:transparent; --rad:22px; --shadow:0 10px 30px rgba(22,48,43,.16);
+  --font:"Google Sans",Roboto,system-ui,"Noto Sans TC",sans-serif; --hw:700; --ls:0;
+}
+body[data-theme="cyber"]{
+  --bg:#06030f; --fg:#e8fbff; --fg2:#7a7fb0; --ac:#00f0ff; --ac-ink:#06030f;
+  --panel:#0d0720; --edge:#ff2a6d; --rad:2px; --shadow:0 0 18px rgba(255,42,109,.45);
+  --font:ui-monospace,"Roboto Mono","Noto Sans Mono CJK TC",monospace; --hw:700; --ls:.06em;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:var(--font);
+  overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;
+  -webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;letter-spacing:var(--ls)}
+#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#cv{display:block;touch-action:none}
+.ov{position:fixed;inset:0;display:none;overflow:auto;padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));
+  background:rgba(0,0,0,.35);-webkit-overflow-scrolling:touch}
+.ov.show{display:flex}
+.ov.dim{background:rgba(0,0,0,.6)}
+body[data-theme="modern"] .ov{background:rgba(227,242,239,.45)}
+body[data-theme="modern"] .ov.dim{background:rgba(22,48,43,.5)}
+.card{margin:auto;width:min(100%,380px);background:var(--panel);border:3px solid var(--edge);border-radius:var(--rad);
+  box-shadow:var(--shadow);padding:18px 16px 16px;display:flex;flex-direction:column;gap:14px}
+body[data-theme="modern"] .card{border-width:0}
+body[data-theme="cyber"] .card{border-width:1.5px}
+h1{margin:0;font-size:30px;line-height:1.1;font-weight:var(--hw);text-align:center;text-wrap:balance}
+body[data-theme="retro"] h1{color:var(--ac);text-shadow:3px 3px 0 #000;letter-spacing:.04em}
+body[data-theme="cyber"] h1{color:var(--ac);text-shadow:0 0 10px rgba(0,240,255,.7),2px 0 #ff2a6d;text-transform:uppercase}
+h2{margin:0;font-size:22px;text-align:center}
+.tag{margin:-6px 0 0;text-align:center;color:var(--fg2);font-size:14px}
+.sec{display:flex;flex-direction:column;gap:6px}
+.lab{font-size:12px;color:var(--fg2)}
+.themes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tcard{appearance:none;font:inherit;color:inherit;letter-spacing:inherit;background:transparent;padding:5px 5px 7px;
+  border:2px solid var(--fg2);border-radius:calc(var(--rad)*.6);display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;min-height:48px}
+.tcard canvas{width:100%;height:auto;display:block;border-radius:calc(var(--rad)*.35)}
+.tcard span{font-size:13px;font-weight:var(--hw)}
+.tcard[aria-pressed="true"]{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.chip{appearance:none;font:inherit;letter-spacing:inherit;color:var(--fg);background:transparent;min-height:46px;padding:6px 8px;
+  border:2px solid var(--fg2);border-radius:calc(var(--rad)*.6);cursor:pointer;font-size:14px;font-weight:var(--hw)}
+.chip[aria-pressed="true"]{background:var(--ac);color:var(--ac-ink);border-color:var(--ac)}
+.chip:focus-visible,.tcard:focus-visible,.big:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.big{appearance:none;font:inherit;letter-spacing:inherit;font-size:20px;font-weight:var(--hw);min-height:56px;padding:10px 14px;cursor:pointer;
+  background:var(--ac);color:var(--ac-ink);border:3px solid var(--edge);border-radius:var(--rad);box-shadow:var(--shadow)}
+body[data-theme="modern"] .big{border-width:0}
+body[data-theme="cyber"] .big{border-width:1.5px;text-transform:uppercase}
+.big:active{transform:translate(2px,2px)}
+.big.alt{background:transparent;color:var(--fg);border-color:var(--fg2);box-shadow:none;font-size:16px;min-height:50px}
+body[data-theme="modern"] .big.alt{border:2px solid var(--fg2)}
+.stack{display:flex;flex-direction:column;gap:10px}
+.best{display:flex;justify-content:space-between;font-size:13px;color:var(--fg2);gap:8px}
+.best b{color:var(--fg)}
+ul.help{margin:0;padding-left:18px;font-size:13px;line-height:1.6;color:var(--fg2)}
+.score{text-align:center;font-size:56px;font-weight:var(--hw);line-height:1;color:var(--ac)}
+.score small{font-size:18px;color:var(--fg);margin-left:4px}
+.why{text-align:center;color:var(--fg2);font-size:14px;margin:0}
+.rec{text-align:center;font-weight:var(--hw);color:var(--ac);display:none}
+.rec.on{display:block}
+@media (prefers-reduced-motion:no-preference){.rec.on{animation:blink 1s steps(2) infinite}}
+@keyframes blink{50%{opacity:.35}}
+</style>
+</head>
+<body data-theme="retro">
+<div id="stage"><canvas id="cv" aria-label="遊戲畫面"></canvas></div>
+
+<div id="menu" class="ov show">
+  <div class="card">
+    <h1>小朋友下樓梯</h1>
+    <p class="tag">一路往下，別被天花板追上。</p>
+    <div class="sec">
+      <div class="lab">風格</div>
+      <div class="themes" id="themes">
+        <button class="tcard" data-theme="retro" aria-pressed="true"><canvas width="144" height="96"></canvas><span>復古</span></button>
+        <button class="tcard" data-theme="modern" aria-pressed="false"><canvas width="144" height="96"></canvas><span>現代</span></button>
+        <button class="tcard" data-theme="cyber" aria-pressed="false"><canvas width="144" height="96"></canvas><span>賽博龐克</span></button>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="lab">操作方式</div>
+      <div class="seg">
+        <button class="chip" id="ctrlZone" aria-pressed="true">按住左右半邊</button>
+        <button class="chip" id="ctrlStick" aria-pressed="false">浮動搖桿</button>
+      </div>
+    </div>
+    <div class="chips">
+      <button class="chip" id="tgSfx" aria-pressed="true">音效</button>
+      <button class="chip" id="tgMusic" aria-pressed="true">音樂</button>
+      <button class="chip" id="tgVib" aria-pressed="true">震動</button>
+    </div>
+    <button class="big" id="btnPlay">開始遊戲</button>
+    <div class="best" id="bestRow"></div>
+    <ul class="help">
+      <li>按住畫面左半或右半邊移動，踩上新的階梯回 1 格血。</li>
+      <li>尖刺階梯與天花板各扣 4 格血，掉出畫面底部就結束。</li>
+      <li>越往下越難：翻板、移動階梯、強風、落石、停電、操作反轉。</li>
+    </ul>
+  </div>
+</div>
+
+<div id="pause" class="ov dim">
+  <div class="card">
+    <h2>暫停</h2>
+    <div class="stack">
+      <button class="big" id="btnResume">繼續</button>
+      <button class="big alt" id="btnRestart1">重新開始</button>
+      <button class="big alt" id="btnMenu1">回到選單</button>
+    </div>
+  </div>
+</div>
+
+<div id="over" class="ov dim">
+  <div class="card">
+    <h2>遊戲結束</h2>
+    <div class="score"><span id="ovFloor">0</span><small>層</small></div>
+    <p class="why" id="ovWhy"></p>
+    <div class="rec" id="ovRec">新紀錄</div>
+    <div class="best" id="ovBest"></div>
+    <div class="stack">
+      <button class="big" id="btnAgain">再來一次</button>
+      <button class="big alt" id="btnMenu2">回到選單</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+/* ============================================================
+   小朋友下樓梯 — 單檔、零外部資源，可完全離線執行
+   ============================================================ */
+const $ = s => document.querySelector(s);
+const W = 360, CEIL = 22, WALL = 8, PW = 20, PH = 26, PLH = 12, MAXHP = 12;
+const GRAV = 900, VMAX = 560, TILE = 256;
+let H = 700;
+
+const rnd = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const approach = (v, t, d) => v < t ? Math.min(v + d, t) : Math.max(v - d, t);
+const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- 區域（依樓層）---------- */
+const ZONES = [0, 12, 25, 40, 55, 70, 90];
+const ZNAME = {
+  retro:  ['地下室', '鐵釘走廊', '翻板迴廊', '搖晃地板', '落石礦坑', '停電深淵', '崩壞之底'],
+  modern: ['入門區', '尖刺區', '翻板區', '滑動區', '崩塌區', '暗區', '極限區'],
+  cyber:  ['NEON LOBBY', 'SPIKE GRID', 'GLITCH FLOOR', 'DRIFT NET', 'DEBRIS FIELD', 'BLACKOUT', 'CORE MELTDOWN']
+};
+const ZSUB = ['按住左右半邊移動，踩階梯回血', '出現尖刺階梯與彈簧', '出現翻板，站太久會翻下去',
+  '階梯開始左右滑動，強風來襲', '階梯會崩塌，小心落石', '停電，階梯變得濕滑', '操作隨時會反轉'];
+const zoneOf = f => { let z = 0; for (let i = 0; i < ZONES.length; i++) if (f >= ZONES[i]) z = i; return z; };
+
+/* ---------- 存檔 ---------- */
+let S = { theme: 'retro', ctrl: 'zone', sfx: true, music: true, vib: true, best: { retro: 0, modern: 0, cyber: 0 } };
+try {
+  const raw = JSON.parse(localStorage.getItem('xlt1') || '{}');
+  Object.assign(S, raw);
+  S.best = Object.assign({ retro: 0, modern: 0, cyber: 0 }, raw.best || {});
+  if (!['retro', 'modern', 'cyber'].includes(S.theme)) S.theme = 'retro';
+} catch (e) {}
+const save = () => { try { localStorage.setItem('xlt1', JSON.stringify(S)); } catch (e) {} };
+
+/* ---------- 風格色票 ---------- */
+const TH = {
+  retro: { font: '"Courier New",ui-monospace,"Noto Sans Mono CJK TC",monospace', bg: '#120f2a', ink: '#f4f0e0', ink2: '#9d96c4',
+    hp: '#ff4d4d', hpOff: '#3a2f5c', spk: '#f0f0f0', danger: '#ff4040', r: 0,
+    plat: { normal: '#b8b8c8', spike: '#9a9aaa', conv: '#3b7dd8', spring: '#58c441', fake: '#d9a35a', move: '#b36bd6', crumble: '#a47c4a', ice: '#9ae8ff' } },
+  modern: { font: '"Google Sans",Roboto,system-ui,"Noto Sans TC",sans-serif', bg: '#e3f2ef', ink: '#16302b', ink2: '#5b7a73',
+    hp: '#ff5d73', hpOff: '#c3d8d3', spk: '#ff5d73', danger: '#ff5d73', r: 6,
+    plat: { normal: '#3c4f58', spike: '#3c4f58', conv: '#3a86ff', spring: '#12c99a', fake: '#ffb703', move: '#8e6bff', crumble: '#b68a62', ice: '#7dd3fc' } },
+  cyber: { font: 'ui-monospace,"Roboto Mono","Noto Sans Mono CJK TC",monospace', bg: '#06030f', ink: '#e8fbff', ink2: '#7a7fb0',
+    hp: '#ff2a6d', hpOff: '#2a1740', spk: '#ff2a6d', danger: '#ff2a6d', r: 2,
+    plat: { normal: '#00f0ff', spike: '#00f0ff', conv: '#fcee0a', spring: '#05ffa1', fake: '#b967ff', move: '#ff9a00', crumble: '#ff6bd5', ice: '#9ffcff' } }
+};
+
+/* ---------- 音效與音樂（WebAudio 合成，不需要音檔）---------- */
+let AC = null, sfxG = null, musG = null, noiseBuf = null;
+function audioInit() {
+  if (!AC) {
+    try {
+      const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+      AC = new C();
+      const m = AC.createGain(); m.gain.value = .9; m.connect(AC.destination);
+      sfxG = AC.createGain(); sfxG.gain.value = 1; sfxG.connect(m);
+      musG = AC.createGain(); musG.gain.value = .32; musG.connect(m);
+      noiseBuf = AC.createBuffer(1, AC.sampleRate * .4, AC.sampleRate);
+      const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    } catch (e) { AC = null; return; }
+  }
+  if (AC.state === 'suspended') AC.resume().catch(() => {});
+}
+function tone(f, d, type, vol, f2) {
+  if (!AC || !S.sfx) return;
+  const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  o.connect(g); g.connect(sfxG); o.start(t); o.stop(t + d + .03);
+}
+function noise(d, vol) {
+  if (!AC || !S.sfx) return;
+  const t = AC.currentTime, s = AC.createBufferSource(), g = AC.createGain();
+  s.buffer = noiseBuf; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  s.connect(g); g.connect(sfxG); s.start(t); s.stop(t + d + .02);
+}
+const WAVE = { retro: 'square', modern: 'triangle', cyber: 'sawtooth' };
+function sfx(n) {
+  const w = WAVE[S.theme];
+  switch (n) {
+    case 'land': tone(190, .07, w, .07, 90); break;
+    case 'spring': tone(260, .22, w, .09, 960); break;
+    case 'hurt': tone(320, .28, 'sawtooth', .12, 60); noise(.16, .1); break;
+    case 'heal': tone(520, .09, w, .06); setTimeout(() => tone(780, .12, w, .06), 80); break;
+    case 'break': noise(.22, .09); tone(150, .16, w, .06, 60); break;
+    case 'zone': [392, 523, 659, 784].forEach((f, i) => setTimeout(() => tone(f, .15, w, .07), i * 90)); break;
+    case 'warn': tone(700, .1, 'square', .05); setTimeout(() => tone(700, .1, 'square', .05), 170); break;
+    case 'rock': tone(130, .18, 'square', .06, 50); break;
+    case 'die': tone(420, .8, 'sawtooth', .12, 40); noise(.4, .08); break;
+  }
+}
+const SONG = {
+  retro:  { bpm: 142, base: 110,  wave: 'square',   bass: [0, 0, 0, 0, 5, 5, 3, 3], arp: [0, 3, 7, 12, 7, 3] },
+  modern: { bpm: 104, base: 98,   wave: 'triangle', bass: [0, 0, -4, -4, -2, -2, -5, -5], arp: [0, 4, 7, 11, 7, 4] },
+  cyber:  { bpm: 128, base: 82.4, wave: 'sawtooth', bass: [0, 0, 0, 3, 0, 0, 5, 3], arp: [0, 7, 12, 15, 12, 7] }
+};
+let musicOn = false, musicT = 0, musicStep = 0, musicTimer = 0;
+function note(f, t, d, type, vol) {
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  o.connect(g); g.connect(musG); o.start(t); o.stop(t + d + .02);
+}
+function musicSched() {
+  if (!musicOn || !AC) return;
+  const sg = SONG[S.theme], z = G ? zoneOf(G.floor) : 0;
+  const spb = 60 / (sg.bpm * (1 + z * .04)) / 2;
+  while (musicT < AC.currentTime + .3) {
+    const s = musicStep, b = sg.bass[Math.floor(s / 4) % sg.bass.length];
+    if (s % 2 === 0) note(sg.base * Math.pow(2, b / 12), musicT, spb * 1.8, sg.wave, .12);
+    note(sg.base * 4 * Math.pow(2, (b + sg.arp[s % sg.arp.length]) / 12), musicT, spb * .9, 'triangle', .05);
+    if (s % 4 === 2 && noiseBuf) { const n = AC.createBufferSource(), g = AC.createGain(); n.buffer = noiseBuf; g.gain.setValueAtTime(.05, musicT); g.gain.exponentialRampToValueAtTime(.0001, musicT + .05); n.connect(g); g.connect(musG); n.start(musicT); n.stop(musicT + .06); }
+    musicT += spb; musicStep++;
+  }
+  musicTimer = setTimeout(musicSched, 90);
+}
+function startMusic() { if (!AC || !S.music || musicOn) return; musicOn = true; musicT = AC.currentTime + .05; musicStep = 0; musicSched(); }
+function stopMusic() { musicOn = false; clearTimeout(musicTimer); }
+const vibrate = p => { if (S.vib && navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} };
+
+/* ---------- 畫面與背景圖塊 ---------- */
+const cv = $('#cv'), ctx = cv.getContext('2d');
+let view = { s: 1 };
+function resize() {
+  const st = $('#stage'), cs = getComputedStyle(st);
+  const cw = st.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const ch = st.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  if (cw < 10 || ch < 10) return;
+  H = clamp(Math.round(W * ch / cw), 520, 800);
+  const sc = Math.min(cw / W, ch / H), dpr = Math.min(window.devicePixelRatio || 1, 3);
+  cv.style.width = W * sc + 'px'; cv.style.height = H * sc + 'px';
+  cv.width = Math.round(W * sc * dpr); cv.height = Math.round(H * sc * dpr);
+  view.s = cv.width / W; view.sy = cv.height / H;
+}
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', () => setTimeout(resize, 200));
+
+function mkCanvas(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d')); return c; }
+let seed = 11; const sr = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const tiles = {};
+function makeTiles() {
+  tiles.retro = {
+    bg: mkCanvas(W, TILE, c => {
+      c.fillStyle = '#120f2a'; c.fillRect(0, 0, W, TILE);
+      for (let y = 0; y < TILE; y += 16) { const off = (y / 16) % 2 ? 16 : 0;
+        for (let x = -32 + off; x < W; x += 32) { const v = sr();
+          c.fillStyle = v < .3 ? 'rgba(255,255,255,.04)' : v < .55 ? 'rgba(0,0,0,.2)' : 'rgba(255,255,255,.012)'; c.fillRect(x + 1, y + 1, 30, 14); } }
+    }),
+    wall: mkCanvas(W, TILE, c => {
+      for (const x0 of [0, W - WALL]) { c.fillStyle = '#6b3a22'; c.fillRect(x0, 0, WALL, TILE);
+        for (let y = 0; y < TILE; y += 8) { c.fillStyle = '#3d1d10'; c.fillRect(x0, y, WALL, 1); c.fillRect(x0 + ((y / 8) % 2 ? 3 : 5), y, 1, 8);
+          c.fillStyle = 'rgba(255,200,150,.14)'; c.fillRect(x0, y + 1, WALL, 1); } }
+      c.fillStyle = 'rgba(0,0,0,.4)'; c.fillRect(WALL, 0, 2, TILE); c.fillRect(W - WALL - 2, 0, 2, TILE);
+    })
+  };
+  tiles.modern = {
+    bg: mkCanvas(W, TILE, c => {
+      for (let i = 0; i < 9; i++) { const x = sr() * W, y = sr() * TILE, r = 18 + sr() * 34, a = .1 + sr() * .12;
+        for (const dy of [-TILE, 0, TILE]) { c.fillStyle = `rgba(255,255,255,${a})`; c.beginPath(); c.arc(x, y + dy, r, 0, 7); c.fill(); } }
+    }),
+    wall: mkCanvas(W, TILE, c => {
+      for (const x0 of [0, W - WALL]) { c.fillStyle = '#8fb0a8'; c.fillRect(x0, 0, WALL, TILE);
+        c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(x0 + (x0 ? 1 : WALL - 3), 0, 2, TILE);
+        c.fillStyle = 'rgba(22,48,43,.22)'; for (let y = 0; y < TILE; y += 32) c.fillRect(x0 + 1, y, WALL - 2, 2); }
+    })
+  };
+  tiles.cyber = {
+    bg: mkCanvas(W, TILE, c => {
+      c.fillStyle = 'rgba(255,42,109,.1)'; for (let x = 0; x < W; x += 30) c.fillRect(x, 0, 1, TILE);
+      c.fillStyle = 'rgba(0,240,255,.09)'; for (let y = 0; y < TILE; y += 32) c.fillRect(0, y, W, 1);
+      for (let i = 0; i < 26; i++) { const x = Math.floor(sr() * 12) * 30 + 6, y = Math.floor(sr() * 8) * 32 + 8;
+        c.fillStyle = sr() < .5 ? 'rgba(0,240,255,.22)' : 'rgba(255,42,109,.22)'; c.fillRect(x, y, 6 + sr() * 14, 3); }
+    }),
+    wall: mkCanvas(W, TILE, c => {
+      for (const x0 of [0, W - WALL]) { c.fillStyle = '#12061f'; c.fillRect(x0, 0, WALL, TILE);
+        c.fillStyle = 'rgba(255,42,109,.35)'; c.fillRect(x0 + (x0 ? 0 : WALL - 4), 0, 4, TILE);
+        c.fillStyle = '#ff2a6d'; c.fillRect(x0 + (x0 ? 0 : WALL - 1), 0, 1, TILE);
+        c.fillStyle = '#00f0ff'; for (let y = 6; y < TILE; y += 64) c.fillRect(x0 + 1, y, WALL - 3, 14); }
+    })
+  };
+  // 掃描線（賽博龐克用）
+  tiles.scan = mkCanvas(4, 4, c => { c.fillStyle = 'rgba(0,0,0,.22)'; c.fillRect(0, 0, 4, 1); });
+}
+
+/* ---------- 像素小人（復古）---------- */
+const SPR = {};
+function makeSprites() {
+  const pal = { h: '#5a2d0c', s: '#ffc99a', b: '#e53935', p: '#2848c0', k: '#111111' };
+  const head = ['..hhhhhh..', '.hhhhhhhh.', '.hssssssh.', '.hskssksh.', '.hssssssh.', '..ssssss..'];
+  const body = ['..bbbbbb..', '.sbbbbbbs.', '.sbbbbbbs.', '..pppppp..'];
+  const airBody = ['.s.ssss.s.', '.sbbbbbbs.', '..bbbbbb..', '..bbbbbb..'];
+  const legs = {
+    stand: ['..pp..pp..', '..pp..pp..', '.kkk..kkk.'],
+    walkA: ['..pp..pp..', '.pp....pp.', '.kk....kk.'],
+    walkB: ['..pp..pp..', '..pp..pp..', '..kk..kk..'],
+    air:   ['.pp....pp.', 'pp......pp', 'kk......kk']
+  };
+  const build = (rows, flip) => mkCanvas(20, 26, c => rows.forEach((r, y) => [...r].forEach((ch, x) => {
+    if (ch === '.') return; c.fillStyle = pal[ch]; c.fillRect(x * 2, y * 2, 2, 2); })));
+  for (const k of Object.keys(legs)) {
+    const rows = k === 'air' ? head.slice(0, 5).concat(airBody.slice(0, 4), legs[k]).concat([]) : head.concat(body, legs[k]);
+    // 補足高度：air 版本頭 5 行 + 4 + 3 = 12，補一行脖子
+    if (k === 'air') rows.splice(5, 0, '..ssssss..');
+    SPR[k] = build(rows);
+  }
+}
+
+/* ---------- 遊戲狀態 ---------- */
+let G = null, state = 'menu', menuY = 0;
+const startFloorParam = parseInt(new URLSearchParams(location.search).get('start') || '0', 10) || 0;
+
+function mkPlat(type, x, y, w, n) {
+  const off = type === 'spike' ? -7 : type === 'spring' ? -4 : 0;
+  return { type, x, y, w, off, ty: y + off, pty: y + off, n, step: false, timer: 0, broken: false, dead: false, comp: 0,
+    vx: 0, baseX: x, amp: 0, spd: 0, ph: 0, dir: Math.random() < .5 ? -1 : 1, fdir: Math.random() < .5 ? -1 : 1 };
+}
+const isBad = t => t === 'spike' || t === 'fake' || t === 'crumble';
+function pickRaw(n) {
+  const t = [['normal', Math.max(30, 62 - n * .35)]];
+  if (n >= 5) t.push(['conv', 14]);
+  if (n >= 8) t.push(['spike', Math.min(8 + n * .15, 20)]);
+  if (n >= 12) t.push(['spring', 7]);
+  if (n >= 25) t.push(['fake', 11]);
+  if (n >= 40) t.push(['move', 12]);
+  if (n >= 55) t.push(['crumble', 10]);
+  if (n >= 70) t.push(['ice', 9]);
+  let tot = 0; t.forEach(a => tot += a[1]);
+  let r = Math.random() * tot;
+  for (const a of t) { r -= a[1]; if (r <= 0) return a[0]; }
+  return 'normal';
+}
+function setupPlat(p) {
+  if (p.type === 'move') {
+    const roomL = p.x - WALL, roomR = W - WALL - p.w - p.x, amp = Math.min(42, roomL, roomR);
+    if (amp < 18) p.type = 'normal'; else { p.amp = amp; p.spd = rnd(1.1, 1.9); p.ph = rnd(0, 6.28); p.baseX = p.x; }
+  }
+}
+function spawnRow() {
+  const g = G, n = g.nextN++, y = g.spawnY;
+  let type = pickRaw(n);
+  if (isBad(type) && g.badRun >= 2) type = 'normal';
+  if (type === 'spike' && g.lastType === 'spike') type = 'normal';
+  g.badRun = isBad(type) ? g.badRun + 1 : 0; g.lastType = type;
+  const w = Math.round(rnd(82, 110) - Math.min(n * .25, 28));
+  const cx = clamp(g.lastCx + rnd(-1, 1) * (w / 2 + g.lastW / 2 + 36), WALL + w / 2, W - WALL - w / 2);
+  const p = mkPlat(type, Math.round(cx - w / 2), y, w, n); setupPlat(p); g.plats.push(p);
+  g.lastCx = cx; g.lastW = w;
+  if (p.type === 'normal' && n >= 6 && Math.random() < .07) g.items.push({ plat: p, kind: 'heart', ph: rnd(0, 6) });
+  // 同一層偶爾多一個選擇
+  if (n > 3 && Math.random() < .28) {
+    let t2 = pickRaw(n); if (isBad(type) && isBad(t2)) t2 = 'normal';
+    const w2 = Math.round(rnd(70, 92) - Math.min(n * .2, 20));
+    const left = cx < W / 2, lo = left ? cx + w / 2 + 28 : WALL, hi = left ? W - WALL - w2 : cx - w / 2 - 28 - w2;
+    if (hi > lo) { const p2 = mkPlat(t2, Math.round(rnd(lo, hi)), y + rnd(-8, 8), w2, n); setupPlat(p2); g.plats.push(p2); }
+  }
+  g.spawnY += rnd(74, 94);
+}
+
+function newGame() {
+  const start = Math.max(0, startFloorParam);
+  G = { t: 0, floor: start, hp: MAXHP, plats: [], items: [], rocks: [], parts: [], nextN: start + 1, spawnY: 0, lastType: 'normal', badRun: 0,
+    lastCx: W / 2, lastW: 100, bgY: 0, shake: 0, flash: 0, banner: null, zone: zoneOf(start), hintT: 6, ev: null, evT: 9, rockT: 3,
+    windK: 0, darkK: 0, revK: 0, wind: 0, dead: false, deadT: 0, cause: '', rec: false, msg: null, scroll: 0,
+    pl: { x: W / 2 - PW / 2, y: 0, vx: 0, vy: 0, on: null, face: 1, inv: 0, anim: 0, noLand: null, noLandT: 0 } };
+  const y0 = Math.round(H * .3), p0 = mkPlat('normal', W / 2 - 55, y0, 110, start);
+  G.plats.push(p0); G.spawnY = y0 + 86;
+  while (G.spawnY <= H + 16) spawnRow();
+  G.pl.on = p0; G.pl.y = p0.ty - PH;
+  G.banner = { z: G.zone, t: 0 };
+}
+
+/* ---------- 輸入 ---------- */
+const keys = {}, ptrs = new Map();
+let forceDir = null;
+function worldX(e) { const r = cv.getBoundingClientRect(); return (e.clientX - r.left) / r.width * W; }
+function worldY(e) { const r = cv.getBoundingClientRect(); return (e.clientY - r.top) / r.height * H; }
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault(); audioInit();
+  const x = worldX(e), y = worldY(e);
+  if (state === 'play' && x > W - 52 && y > CEIL && y < CEIL + 46) { pauseGame(); return; }
+  if (state !== 'play') return;
+  try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+  ptrs.set(e.pointerId, { x, anchor: x, a: 0 });
+});
+cv.addEventListener('pointermove', e => {
+  const p = ptrs.get(e.pointerId); if (!p) return; e.preventDefault();
+  p.x = worldX(e); const R = 38, dx = p.x - p.anchor;
+  if (dx > R) p.anchor = p.x - R; else if (dx < -R) p.anchor = p.x + R;
+  const a = clamp((p.x - p.anchor) / R, -1, 1); p.a = Math.abs(a) < .18 ? 0 : Math.sign(a) * Math.pow(Math.abs(a), .8);
+});
+const endPtr = e => { ptrs.delete(e.pointerId); };
+cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr); cv.addEventListener('lostpointercapture', endPtr);
+cv.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('keydown', e => {
+  const k = e.key;
+  if (k === 'ArrowLeft' || k === 'a' || k === 'A') keys.l = true;
+  if (k === 'ArrowRight' || k === 'd' || k === 'D') keys.r = true;
+  if (k === 'p' || k === 'P' || k === 'Escape') { if (state === 'play') pauseGame(); else if (state === 'paused') resumeGame(); }
+  if ((k === 'Enter' || k === ' ') && state === 'menu') startGame();
+  if (k.startsWith('Arrow') || k === ' ') e.preventDefault();
+});
+window.addEventListener('keyup', e => {
+  const k = e.key;
+  if (k === 'ArrowLeft' || k === 'a' || k === 'A') keys.l = false;
+  if (k === 'ArrowRight' || k === 'd' || k === 'D') keys.r = false;
+});
+function readDir() {
+  if (forceDir !== null) return forceDir;
+  let d = 0;
+  if (keys.l) d -= 1; if (keys.r) d += 1;
+  if (ptrs.size) {
+    const last = [...ptrs.values()].pop();
+    d = S.ctrl === 'zone' ? (last.x < W / 2 ? -1 : 1) : last.a;
+  }
+  return clamp(d, -1, 1);
+}
+
+/* ---------- 粒子與傷害 ---------- */
+function burst(x, y, n, col, spd, life, grav) {
+  const g = G; if (g.parts.length > 220) return;
+  for (let i = 0; i < n; i++) { const a = rnd(0, 6.28), v = rnd(.3, 1) * spd;
+    g.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - spd * .3, l: life * rnd(.6, 1), ml: life, c: col, s: rnd(2, 4), g: grav }); }
+}
+function hurt(d, src) {
+  const g = G, pl = g.pl;
+  if (pl.inv > 0 || g.dead) return;
+  g.hp = Math.max(0, g.hp - d); pl.inv = 1; g.shake = reduceMotion ? 2 : 9; g.flash = .3; g.cause = src;
+  sfx('hurt'); vibrate(45);
+  burst(pl.x + PW / 2, pl.y + PH / 2, 14, TH[S.theme].danger, 150, .5, 400);
+  if (g.hp <= 0) die();
+}
+function die() {
+  const g = G; if (g.dead) return;
+  g.dead = true; g.deadT = 0; g.pl.on = null; g.pl.vy = -260; state = 'dying';
+  ptrs.clear(); stopMusic(); sfx('die'); vibrate([80, 40, 120]);
+  burst(g.pl.x + PW / 2, g.pl.y + PH / 2, 24, TH[S.theme].danger, 220, .8, 500);
+}
+
+/* ---------- 主更新 ---------- */
+function land(p) {
+  const g = G, pl = g.pl;
+  pl.y = p.ty - PH; pl.vy = 0; pl.on = p; p.step = true;
+  if (p.n > g.floor) {
+    g.floor = p.n;
+    if (p.type !== 'spike' && g.hp < MAXHP) { g.hp++; burst(pl.x + PW / 2, pl.y + PH, 5, TH[S.theme].hp, 60, .5, -60); }
+    const z = zoneOf(g.floor);
+    if (z > g.zone) { g.zone = z; g.banner = { z, t: 0 }; sfx('zone'); }
+  }
+  if (p.type === 'spring') {
+    pl.vy = -440; pl.on = null; p.comp = .25; sfx('spring'); burst(pl.x + PW / 2, p.ty, 6, TH[S.theme].plat.spring, 90, .4, 300); return;
+  }
+  if (p.type === 'spike') hurt(4, 'spike'); else sfx('land');
+  burst(pl.x + PW / 2, p.ty, 4, 'rgba(200,200,200,.8)', 50, .3, 200);
+}
+
+function spawnRock() {
+  const g = G, px = g.pl.x + PW / 2;
+  const x = clamp(px + rnd(-90, 90), WALL + 12, W - WALL - 12);
+  g.rocks.push({ x, y: CEIL + 12, vy: 0, st: 'warn', t: .9 });
+  sfx('warn');
+}
+function startEvent() {
+  const g = G, f = g.floor, opts = [];
+  if (f >= 40) opts.push('wind'); if (f >= 70) opts.push('dark'); if (f >= 90) opts.push('rev');
+  if (!opts.length) { g.evT = 3; return; }
+  const kind = opts[Math.floor(Math.random() * opts.length)];
+  g.ev = { kind, t: 0, warn: 1.4, dur: kind === 'wind' ? 6 : kind === 'dark' ? 7 : 6, dir: Math.random() < .5 ? -1 : 1 };
+  sfx('warn');
+}
+
+function update(dt) {
+  const g = G, pl = g.pl, f = g.floor; g.t += dt;
+  const scroll = Math.min(64 + f * .95, 155); g.scroll = scroll;
+  g.bgY += scroll * dt;
+  if (g.hintT > 0) g.hintT -= dt;
+  if (g.banner) { g.banner.t += dt; if (g.banner.t > 3.2) g.banner = null; }
+  if (g.shake > 0) g.shake = Math.max(0, g.shake - 30 * dt);
+  if (g.flash > 0) g.flash -= dt;
+  if (pl.inv > 0) pl.inv -= dt;
+
+  /* 事件（風、停電、反轉）與落石 */
+  if (g.ev) {
+    const e = g.ev; e.t += dt; e.on = e.t >= e.warn && e.t < e.warn + e.dur;
+    if (e.t >= e.warn + e.dur + .6) { g.ev = null; g.evT = rnd(7, 12) - Math.min(f * .03, 3); }
+  } else { g.evT -= dt; if (g.evT <= 0) startEvent(); }
+  const on = k => g.ev && g.ev.kind === k && g.ev.on ? 1 : 0;
+  g.windK = approach(g.windK, on('wind'), dt * 2); g.darkK = approach(g.darkK, on('dark'), dt * 1.6); g.revK = approach(g.revK, on('rev'), dt * 4);
+  g.wind = g.ev && g.ev.kind === 'wind' ? g.ev.dir * g.windK : 0;
+  if (f >= 55) { g.rockT -= dt; if (g.rockT <= 0) { g.rockT = Math.max(1, rnd(1.8, 3.2) - (f - 55) * .012); spawnRock(); if (f >= 90 && Math.random() < .4) setTimeout(() => G && state === 'play' && spawnRock(), 350); } }
+
+  /* 階梯 */
+  for (const p of g.plats) {
+    p.pty = p.ty; p.y -= scroll * dt;
+    if (p.type === 'move') { const ox = p.x; p.x = p.baseX + Math.sin(g.t * p.spd + p.ph) * p.amp; p.vx = (p.x - ox) / dt; }
+    p.ty = p.y + p.off;
+    if (p.comp > 0) p.comp = Math.max(0, p.comp - dt);
+    if (p.step && p.type === 'fake') { p.timer += dt; if (p.timer > .3) p.broken = true; if (p.timer > .75) p.dead = true; }
+    if (p.step && p.type === 'crumble') { p.timer += dt; if (p.timer > .6 && !p.broken) { p.broken = true; sfx('break'); burst(p.x + p.w / 2, p.y + 6, 10, TH[S.theme].plat.crumble, 110, .6, 500); } if (p.timer > .75) p.dead = true; }
+  }
+  g.spawnY -= scroll * dt; while (g.spawnY <= H + 16) spawnRow();
+  g.plats = g.plats.filter(p => !p.dead && p.y > -40);
+  g.items = g.items.filter(it => !it.plat.dead && it.plat.y > -40);
+
+  /* 玩家 */
+  let dir = readDir(); if (g.revK > .5) dir = -dir;
+  const on1 = pl.on;
+  const acc = on1 ? (on1.type === 'ice' ? 260 : 2600) : 1600;
+  pl.vx = approach(pl.vx, dir * 165, acc * dt);
+  let carry = 0; if (on1) { if (on1.type === 'conv') carry = on1.dir * 62; else if (on1.type === 'move') carry = on1.vx; }
+  pl.x += (pl.vx + carry + g.wind * (on1 ? 46 : 78)) * dt;
+  if (pl.x < WALL) { pl.x = WALL; pl.vx = Math.max(pl.vx, 0); }
+  if (pl.x > W - WALL - PW) { pl.x = W - WALL - PW; pl.vx = Math.min(pl.vx, 0); }
+  if (Math.abs(pl.vx) > 8) pl.face = pl.vx > 0 ? 1 : -1;
+  pl.anim += Math.abs(pl.vx) * dt * .09;
+
+  if (pl.on) {
+    const p = pl.on;
+    if (p.dead || p.broken || pl.x + PW - 3 < p.x || pl.x + 3 > p.x + p.w) { pl.on = null; pl.vy = 0; }
+    else pl.y = p.ty - PH;
+  }
+  if (!pl.on) {
+    if (pl.noLandT > 0) pl.noLandT -= dt;
+    pl.vy = Math.min(pl.vy + GRAV * dt, VMAX);
+    const b0 = pl.y + PH; pl.y += pl.vy * dt; const b1 = pl.y + PH;
+    if (pl.vy >= 0) {
+      let best = null;
+      for (const p of g.plats) {
+        if (p.broken || p.dead) continue;
+        if (p === pl.noLand && pl.noLandT > 0) continue;
+        if (pl.x + PW - 3 > p.x && pl.x + 3 < p.x + p.w && b0 <= p.pty + 1.5 && b1 >= p.ty && (!best || p.ty < best.ty)) best = p;
+      }
+      if (best) land(best);
+    }
+  }
+  if (pl.y < CEIL) {
+    hurt(4, 'ceil'); pl.y = CEIL; pl.vy = Math.max(pl.vy, 140);
+    if (pl.on) { pl.noLand = pl.on; pl.noLandT = .5; pl.on = null; }
+  }
+  if (g.dead) return;
+  if (pl.y > H + 8) { g.hp = 0; g.cause = 'fall'; die(); return; }
+
+  /* 愛心 */
+  for (let i = g.items.length - 1; i >= 0; i--) {
+    const it = g.items[i], ix = it.plat.x + it.plat.w / 2, iy = it.plat.ty - 13 + Math.sin(g.t * 4 + it.ph) * 2;
+    if (Math.abs(ix - (pl.x + PW / 2)) < 13 && Math.abs(iy - (pl.y + PH / 2)) < 18) {
+      g.items.splice(i, 1); g.hp = Math.min(MAXHP, g.hp + 4); sfx('heal'); vibrate(15);
+      burst(ix, iy, 10, TH[S.theme].hp, 90, .6, -80);
+    }
+  }
+  /* 落石 */
+  for (let i = g.rocks.length - 1; i >= 0; i--) {
+    const r = g.rocks[i];
+    if (r.st === 'warn') { r.t -= dt; if (r.t <= 0) { r.st = 'fall'; sfx('rock'); } continue; }
+    r.vy = Math.min(r.vy + 650 * dt, 430); r.y += r.vy * dt;
+    if (Math.abs(r.x - (pl.x + PW / 2)) < 15 && Math.abs(r.y - (pl.y + PH / 2)) < 19) { hurt(3, 'rock'); burst(r.x, r.y, 10, '#999', 120, .5, 400); g.rocks.splice(i, 1); continue; }
+    if (r.y > H + 20) g.rocks.splice(i, 1);
+  }
+  updateParts(dt);
+}
+function updateParts(dt) {
+  const ps = G.parts;
+  for (let i = ps.length - 1; i >= 0; i--) { const p = ps[i]; p.l -= dt; if (p.l <= 0) { ps.splice(i, 1); continue; } p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
+}
+function updateDying(dt) {
+  const g = G, pl = g.pl; g.t += dt; g.deadT += dt;
+  if (g.shake > 0) g.shake = Math.max(0, g.shake - 30 * dt);
+  if (g.flash > 0) g.flash -= dt;
+  pl.vy = Math.min(pl.vy + GRAV * dt, VMAX); pl.y += pl.vy * dt;
+  g.darkK = approach(g.darkK, 0, dt * 2);
+  updateParts(dt);
+  if (g.deadT > 1.1) gameOver();
+}
+
+/* ---------- 繪製：階梯 ---------- */
+function rr(c, x, y, w, h, r) { c.beginPath(); if (r > 0 && c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); }
+function body(c, th, x, y, w, h, col) {
+  if (th === 'retro') {
+    c.fillStyle = '#000'; c.fillRect(x - 2, y - 2, w + 4, h + 4);
+    c.fillStyle = col; c.fillRect(x, y, w, h);
+    c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(x, y, w, 3);
+    c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(x, y + h - 3, w, 3);
+  } else if (th === 'modern') {
+    c.fillStyle = 'rgba(22,48,43,.14)'; rr(c, x + 1, y + 4, w, h, 6); c.fill();
+    c.fillStyle = col; rr(c, x, y, w, h, 6); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.28)'; rr(c, x + 3, y + 2, w - 6, 3, 2); c.fill();
+  } else {
+    c.fillStyle = col + '30'; rr(c, x - 3, y - 3, w + 6, h + 6, 4); c.fill();
+    c.fillStyle = '#0a0618'; rr(c, x, y, w, h, 2); c.fill();
+    c.strokeStyle = col; c.lineWidth = 1.5; rr(c, x + .75, y + .75, w - 1.5, h - 1.5, 2); c.stroke();
+    c.fillStyle = col; c.globalAlpha = .75; c.fillRect(x + 4, y + h / 2 - 1, w - 8, 2); c.globalAlpha = 1;
+  }
+}
+function drawPlat(c, th, p, t) {
+  const T = TH[th], col = T.plat[p.type], h = PLH; let x = p.x; const y = p.y, w = p.w;
+  c.save();
+  if (p.type === 'crumble' && p.step) x += Math.sin(t * 70) * 1.3;
+  if (p.type === 'fake' && p.step && p.timer > .1) {
+    const k = clamp((p.timer - .1) / .5, 0, 1);
+    c.translate(x + w / 2, y + h / 2); c.rotate(k * 1.5 * p.fdir); c.translate(-(x + w / 2), -(y + h / 2)); c.globalAlpha = 1 - k * .55;
+  }
+  body(c, th, x, y, w, h, col);
+  c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip();
+  if (p.type === 'conv') {
+    c.fillStyle = 'rgba(0,0,0,.35)';
+    const off = ((t * 28 * p.dir) % 12 + 12) % 12;
+    for (let xx = x - 12 + off; xx < x + w; xx += 12) {
+      c.beginPath();
+      if (p.dir > 0) { c.moveTo(xx, y + 2); c.lineTo(xx + 5, y + h / 2); c.lineTo(xx, y + h - 2); c.lineTo(xx + 3, y + h - 2); c.lineTo(xx + 8, y + h / 2); c.lineTo(xx + 3, y + 2); }
+      else { c.moveTo(xx + 8, y + 2); c.lineTo(xx + 3, y + h / 2); c.lineTo(xx + 8, y + h - 2); c.lineTo(xx + 5, y + h - 2); c.lineTo(xx, y + h / 2); c.lineTo(xx + 5, y + 2); }
+      c.fill();
+    }
+  } else if (p.type === 'fake') {
+    c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 2;
+    for (let xx = x - 12; xx < x + w; xx += 8) { c.beginPath(); c.moveTo(xx, y + h); c.lineTo(xx + 12, y); c.stroke(); }
+  } else if (p.type === 'crumble') {
+    c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = 1.5; c.beginPath();
+    for (let xx = x + 8; xx < x + w - 6; xx += 22) { c.moveTo(xx, y); c.lineTo(xx + 4, y + 4); c.lineTo(xx - 2, y + 8); c.lineTo(xx + 3, y + h); }
+    c.stroke();
+  } else if (p.type === 'ice') {
+    c.fillStyle = 'rgba(255,255,255,.55)';
+    for (let xx = x + 6; xx < x + w; xx += 20) { c.beginPath(); c.moveTo(xx, y + h); c.lineTo(xx + 5, y); c.lineTo(xx + 8, y); c.lineTo(xx + 3, y + h); c.fill(); }
+  } else if (p.type === 'move') {
+    c.fillStyle = 'rgba(0,0,0,.4)';
+    c.beginPath(); c.moveTo(x + 8, y + 2); c.lineTo(x + 3, y + h / 2); c.lineTo(x + 8, y + h - 2); c.fill();
+    c.beginPath(); c.moveTo(x + w - 8, y + 2); c.lineTo(x + w - 3, y + h / 2); c.lineTo(x + w - 8, y + h - 2); c.fill();
+  }
+  c.restore();
+  if (p.type === 'spike') {
+    const n = Math.max(3, Math.floor((w - 4) / 9)), sw = (w - 4) / n;
+    for (let i = 0; i < n; i++) {
+      const x0 = x + 2 + i * sw;
+      if (th === 'cyber') { c.fillStyle = T.spk + '55'; c.beginPath(); c.moveTo(x0 - 1, y); c.lineTo(x0 + sw / 2, y - 10); c.lineTo(x0 + sw + 1, y); c.fill(); }
+      if (th === 'retro') { c.fillStyle = '#000'; c.beginPath(); c.moveTo(x0 - 1, y + 1); c.lineTo(x0 + sw / 2, y - 9); c.lineTo(x0 + sw + 1, y + 1); c.fill(); }
+      c.fillStyle = T.spk; c.beginPath(); c.moveTo(x0, y); c.lineTo(x0 + sw / 2, y - 7); c.lineTo(x0 + sw, y); c.fill();
+    }
+  } else if (p.type === 'spring') {
+    const pw = Math.min(w - 8, 36), px = x + w / 2 - pw / 2, ph = 4 - p.comp * 8;
+    if (th === 'retro') { c.fillStyle = '#000'; c.fillRect(px - 2, y - ph - 2, pw + 4, ph + 3); }
+    c.fillStyle = th === 'cyber' ? '#05ffa1' : '#e8fff0'; if (th === 'modern') { rr(c, px, y - ph, pw, ph + 1, 2); c.fill(); } else c.fillRect(px, y - ph, pw, ph + 1);
+    c.fillStyle = col; c.fillRect(px + 2, y - ph + 1, pw - 4, 1.5);
+  }
+  c.restore();
+}
+
+/* ---------- 繪製：角色、道具 ---------- */
+function drawPlayer(c, th, x, y, face, anim, air, t, alpha) {
+  c.save(); c.globalAlpha = alpha;
+  if (th === 'retro') {
+    const fr = air ? 'air' : (Math.abs(anim) < .01 ? 'stand' : (Math.floor(anim) % 2 ? 'walkA' : 'walkB'));
+    c.imageSmoothingEnabled = false; c.translate(x + PW / 2, y); c.scale(face, 1); c.drawImage(SPR[fr], -PW / 2, 0);
+  } else if (th === 'modern') {
+    const ls = air ? 4 : Math.sin(anim * 3) * 3, cx = x + PW / 2;
+    c.fillStyle = '#2b3a42'; rr(c, cx - 6 + ls * (face), y + 21, 5, 5, 2); c.fill(); rr(c, cx + 1 - ls * face, y + 21, 5, 5, 2); c.fill();
+    c.fillStyle = '#3a86ff'; rr(c, x + 2, y + 12, 16, 11, 5); c.fill();
+    c.fillStyle = '#ffd9bd'; c.beginPath(); c.arc(cx, y + 8, 8, 0, 7); c.fill();
+    c.fillStyle = '#ff7a59'; c.beginPath(); c.arc(cx, y + 6, 8.2, Math.PI * 1.02, Math.PI * 1.98); c.fill();
+    c.fillStyle = '#16302b'; c.beginPath(); c.arc(cx + face * 1, y + 9, 1.5, 0, 7); c.arc(cx + face * 5.5, y + 9, 1.5, 0, 7); c.fill();
+    if (air) { c.strokeStyle = '#ffd9bd'; c.lineWidth = 2.5; c.lineCap = 'round'; c.beginPath(); c.moveTo(x + 2, y + 15); c.lineTo(x - 2, y + 8); c.moveTo(x + 18, y + 15); c.lineTo(x + 22, y + 8); c.stroke(); }
+  } else {
+    const ls = air ? 4 : Math.sin(anim * 3) * 3, cx = x + PW / 2;
+    const pass = (lw, a, col) => {
+      c.globalAlpha = alpha * a; c.strokeStyle = col; c.lineWidth = lw; c.lineCap = 'round';
+      rr(c, x + 3, y + 1, 14, 11, 3); c.stroke();
+      rr(c, x + 4, y + 13, 12, 8, 2); c.stroke();
+      c.beginPath(); c.moveTo(cx - 3, y + 21); c.lineTo(cx - 3 + ls, y + 26); c.moveTo(cx + 3, y + 21); c.lineTo(cx + 3 - ls, y + 26); c.stroke();
+      if (air) { c.beginPath(); c.moveTo(x + 4, y + 15); c.lineTo(x - 1, y + 8); c.moveTo(x + 16, y + 15); c.lineTo(x + 21, y + 8); c.stroke(); }
+    };
+    pass(5, .22, '#00f0ff'); pass(1.8, 1, '#00f0ff');
+    c.globalAlpha = alpha; c.fillStyle = '#ff2a6d'; c.fillRect(face > 0 ? cx : cx - 7, y + 5, 7, 3);
+    c.fillStyle = 'rgba(255,42,109,.9)'; c.fillRect(cx - 3, y + 15, 6, 2);
+  }
+  c.restore();
+}
+function drawHeart(c, cx, cy, s, col) {
+  c.fillStyle = col; c.beginPath(); c.moveTo(cx, cy + s * .9);
+  c.bezierCurveTo(cx - s * 1.3, cy + s * .1, cx - s * .9, cy - s * .8, cx, cy - s * .3);
+  c.bezierCurveTo(cx + s * .9, cy - s * .8, cx + s * 1.3, cy + s * .1, cx, cy + s * .9); c.fill();
+}
+function drawRock(c, th, r, t) {
+  if (r.st === 'warn') {
+    if (Math.floor(t * 12) % 2) return;
+    c.fillStyle = TH[th].danger; c.beginPath(); c.moveTo(r.x - 8, CEIL + 4); c.lineTo(r.x + 8, CEIL + 4); c.lineTo(r.x, CEIL + 18); c.fill();
+    c.globalAlpha = .25; c.fillRect(r.x - 1, CEIL + 18, 2, H); c.globalAlpha = 1; return;
+  }
+  if (th === 'retro') { c.fillStyle = '#000'; c.fillRect(r.x - 9, r.y - 9, 18, 18); c.fillStyle = '#8a8a96'; c.fillRect(r.x - 7, r.y - 7, 14, 14); c.fillStyle = '#b8b8c4'; c.fillRect(r.x - 7, r.y - 7, 14, 3); c.fillStyle = '#5e5e6a'; c.fillRect(r.x - 2, r.y + 1, 5, 5); }
+  else if (th === 'modern') { c.fillStyle = '#2b3a42'; c.beginPath(); c.arc(r.x, r.y, 9, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,.3)'; c.beginPath(); c.arc(r.x - 3, r.y - 3, 3, 0, 7); c.fill(); }
+  else { c.fillStyle = 'rgba(255,42,109,.3)'; c.beginPath(); c.arc(r.x, r.y, 14, 0, 7); c.fill(); c.strokeStyle = '#ff2a6d'; c.lineWidth = 2; c.beginPath(); c.moveTo(r.x, r.y - 9); c.lineTo(r.x + 9, r.y); c.lineTo(r.x, r.y + 9); c.lineTo(r.x - 9, r.y); c.closePath(); c.stroke(); c.fillStyle = '#fff'; c.fillRect(r.x - 1.5, r.y - 1.5, 3, 3); }
+}
+function drawCeiling(c, th) {
+  const T = TH[th];
+  if (th === 'retro') { c.fillStyle = '#2a2548'; c.fillRect(0, 0, W, CEIL - 10); c.fillStyle = '#000'; c.fillRect(0, CEIL - 11, W, 2); }
+  else if (th === 'modern') { c.fillStyle = '#2b3a42'; c.fillRect(0, 0, W, CEIL - 10); }
+  else { c.fillStyle = '#12061f'; c.fillRect(0, 0, W, CEIL - 10); c.fillStyle = '#ff2a6d'; c.fillRect(0, CEIL - 11, W, 1.5); }
+  const sw = 20;
+  for (let x = 0; x < W; x += sw) {
+    if (th === 'cyber') { c.fillStyle = 'rgba(255,42,109,.3)'; c.beginPath(); c.moveTo(x - 2, CEIL - 11); c.lineTo(x + sw / 2, CEIL + 3); c.lineTo(x + sw + 2, CEIL - 11); c.fill(); }
+    c.fillStyle = th === 'retro' ? '#d8d8e8' : T.spk; c.beginPath(); c.moveTo(x, CEIL - 10); c.lineTo(x + sw / 2, CEIL); c.lineTo(x + sw, CEIL - 10); c.fill();
+    if (th === 'retro') { c.fillStyle = '#7a7a90'; c.beginPath(); c.moveTo(x + sw / 2, CEIL - 10); c.lineTo(x + sw, CEIL - 10); c.lineTo(x + sw / 2, CEIL); c.fill(); }
+  }
+}
+
+/* ---------- 繪製：背景 ---------- */
+function drawBg(c, th, by, floor) {
+  const T = TH[th];
+  if (th === 'modern') { const gr = c.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#d5eeea'); gr.addColorStop(1, '#f4fbf9'); c.fillStyle = gr; }
+  else c.fillStyle = T.bg;
+  c.fillRect(0, 0, W, H);
+  const tl = tiles[th];
+  let y = -((by * .4) % TILE); for (; y < H; y += TILE) c.drawImage(tl.bg, 0, y);
+  if (th === 'modern') { c.fillStyle = `rgba(15,45,55,${Math.min(.2, floor / 450)})`; c.fillRect(0, 0, W, H); }
+  y = -(by % TILE); for (; y < H; y += TILE) c.drawImage(tl.wall, 0, y);
+}
+
+/* ---------- 繪製：HUD ---------- */
+function txt(c, th, s, x, y, size, col, align, bold) {
+  const T = TH[th]; c.font = `${bold ? 'bold ' : ''}${size}px ${T.font}`; c.textAlign = align || 'left'; c.textBaseline = 'middle';
+  if (th === 'retro') { c.lineWidth = 3; c.strokeStyle = '#000'; c.lineJoin = 'round'; c.strokeText(s, x, y); }
+  else if (th === 'modern') { c.fillStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 3; c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineJoin = 'round'; c.strokeText(s, x, y); }
+  else { c.shadowColor = col; c.shadowBlur = 8; }
+  c.fillStyle = col; c.fillText(s, x, y); c.shadowBlur = 0;
+}
+function drawHUD(c, th) {
+  const g = G, T = TH[th], hy = CEIL + 8;
+  // 血量
+  for (let i = 0; i < MAXHP; i++) {
+    const x = 10 + i * 10.5, on = i < g.hp, low = g.hp <= 4 && Math.floor(g.t * 6) % 2;
+    c.fillStyle = on ? (low ? '#fff' : T.hp) : T.hpOff;
+    if (th === 'modern') { rr(c, x, hy, 8, 12, 3); c.fill(); } else c.fillRect(x, hy, 8, 12);
+    if (th === 'retro') { c.strokeStyle = '#000'; c.lineWidth = 1; c.strokeRect(x - .5, hy - .5, 9, 13); }
+  }
+  // 樓層
+  txt(c, th, String(g.floor), W / 2, hy + 8, 28, T.ink, 'center', true);
+  txt(c, th, ZNAME[th][zoneOf(g.floor)], W / 2, hy + 29, 11, th === 'cyber' ? '#00f0ff' : T.ink, 'center', true);
+  // 暫停鍵
+  const bx = W - 42, by = CEIL + 4;
+  if (th === 'modern') { c.fillStyle = 'rgba(255,255,255,.75)'; rr(c, bx, by, 32, 32, 10); c.fill(); c.fillStyle = '#16302b'; }
+  else if (th === 'retro') { c.fillStyle = '#000'; c.fillRect(bx - 2, by - 2, 36, 36); c.fillStyle = '#3a2f5c'; c.fillRect(bx, by, 32, 32); c.fillStyle = '#f4f0e0'; }
+  else { c.fillStyle = 'rgba(6,3,15,.7)'; c.fillRect(bx, by, 32, 32); c.strokeStyle = '#00f0ff'; c.lineWidth = 1.5; c.strokeRect(bx + .75, by + .75, 30.5, 30.5); c.fillStyle = '#00f0ff'; }
+  c.fillRect(bx + 10, by + 8, 4, 16); c.fillRect(bx + 18, by + 8, 4, 16);
+  // 事件提示
+  const e = g.ev; let m = null;
+  if (e && e.t < e.warn) m = { wind: e.dir > 0 ? '強風來襲 →' : '← 強風來襲', dark: '即將停電', rev: '操作即將反轉' }[e.kind];
+  else if (e && e.on && e.kind === 'rev') m = '操作反轉中';
+  if (m && (e.on || Math.floor(g.t * 5) % 2 === 0)) txt(c, th, m, W / 2, CEIL + 78, 16, T.danger, 'center', true);
+  // 操作提示
+  if (g.hintT > 0) {
+    c.globalAlpha = clamp(g.hintT, 0, 1) * .85;
+    const s = S.ctrl === 'zone' ? ['◀ 按住左半', '按住右半 ▶'] : ['◀ 在畫面上左右拖曳 ▶', ''];
+    if (S.ctrl === 'zone') { txt(c, th, s[0], W * .25, H - 46, 14, T.ink, 'center', true); txt(c, th, s[1], W * .75, H - 46, 14, T.ink, 'center', true); }
+    else txt(c, th, s[0], W / 2, H - 46, 14, T.ink, 'center', true);
+    c.globalAlpha = 1;
+  }
+}
+function drawBanner(c, th) {
+  const b = G.banner; if (!b) return; const T = TH[th];
+  const k = b.t < .4 ? b.t / .4 : b.t > 2.7 ? Math.max(0, (3.2 - b.t) / .5) : 1;
+  const y = H * .3 + (1 - k) * -20;
+  c.globalAlpha = k;
+  if (th === 'modern') { c.fillStyle = 'rgba(255,255,255,.9)'; rr(c, 24, y - 34, W - 48, 74, 16); c.fill(); }
+  else if (th === 'retro') { c.fillStyle = '#000'; c.fillRect(20, y - 38, W - 40, 82); c.fillStyle = '#2a2548'; c.fillRect(24, y - 34, W - 48, 74); }
+  else { c.fillStyle = 'rgba(6,3,15,.82)'; c.fillRect(24, y - 34, W - 48, 74); c.strokeStyle = '#ff2a6d'; c.lineWidth = 1.5; c.strokeRect(24.5, y - 33.5, W - 49, 73); }
+  txt(c, th, `${ZONES[b.z] === 0 ? '' : '第 ' + (b.z + 1) + ' 區　'}${ZNAME[th][b.z]}`, W / 2, y - 8, th === 'cyber' ? 20 : 22, th === 'modern' ? '#ff5d73' : '#ffd23f', 'center', true);
+  txt(c, th, ZSUB[b.z], W / 2, y + 22, 13, T.ink, 'center', false);
+  c.globalAlpha = 1;
+}
+
+/* ---------- 主繪製 ---------- */
+function render() {
+  const c = ctx, th = S.theme, T = TH[th];
+  c.setTransform(view.s, 0, 0, view.sy || view.s, 0, 0);
+  c.imageSmoothingEnabled = th !== 'retro';
+  if (!G || state === 'menu') {
+    drawBg(c, th, menuY, 0);
+    return;
+  }
+  const g = G, pl = g.pl, t = g.t;
+  c.save();
+  if (g.shake > .3) c.translate(rnd(-1, 1) * g.shake * .5, rnd(-1, 1) * g.shake * .5);
+  drawBg(c, th, g.bgY, g.floor);
+  for (const p of g.plats) if (p.y < H + 20) drawPlat(c, th, p, t);
+  for (const it of g.items) {
+    const x = it.plat.x + it.plat.w / 2, y = it.plat.ty - 13 + Math.sin(t * 4 + it.ph) * 2;
+    if (th === 'cyber') { c.fillStyle = 'rgba(255,42,109,.25)'; c.beginPath(); c.arc(x, y, 11, 0, 7); c.fill(); }
+    if (th === 'retro') drawHeart(c, x, y, 8.4, '#000');
+    drawHeart(c, x, y, 7, T.hp);
+  }
+  for (const r of g.rocks) drawRock(c, th, r, t);
+  // 風的線條
+  if (g.windK > .05) {
+    c.strokeStyle = th === 'modern' ? 'rgba(22,48,43,.3)' : 'rgba(255,255,255,.35)'; c.lineWidth = 1.5; c.globalAlpha = g.windK;
+    const dir = g.ev ? g.ev.dir : 1;
+    for (let i = 0; i < 14; i++) { const sp = 260 + (i % 4) * 60, x0 = ((i * 97 + t * sp * dir) % (W + 120) + (W + 120)) % (W + 120) - 60, y0 = (i * 61 + t * 40) % H;
+      c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0 + dir * 26, y0); c.stroke(); }
+    c.globalAlpha = 1;
+  }
+  const alive = !g.dead;
+  const blink = pl.inv > 0 && Math.floor(t * 20) % 2 === 0;
+  if (alive || Math.floor(t * 14) % 2 === 0) drawPlayer(c, th, pl.x, pl.y, pl.face, pl.anim, !pl.on, t, blink ? .35 : 1);
+  if (g.revK > .05 && alive) { c.globalAlpha = g.revK * .8; c.strokeStyle = '#b967ff'; c.lineWidth = 2; c.beginPath(); c.arc(pl.x + PW / 2, pl.y + PH / 2, 22 + Math.sin(t * 10) * 2, 0, 7); c.stroke(); c.globalAlpha = 1; }
+  for (const p of g.parts) { c.globalAlpha = clamp(p.l / p.ml, 0, 1); c.fillStyle = p.c; if (th === 'modern') { c.beginPath(); c.arc(p.x, p.y, p.s / 2 + .5, 0, 7); c.fill(); } else c.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s); }
+  c.globalAlpha = 1;
+  drawCeiling(c, th);
+  c.restore();
+  // 停電
+  if (g.darkK > .01) {
+    const px = pl.x + PW / 2, py = pl.y + PH / 2, gr = c.createRadialGradient(px, py, 34, px, py, 150);
+    gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, `rgba(0,0,0,${.97 * g.darkK})`);
+    c.fillStyle = gr; c.fillRect(0, 0, W, H);
+  }
+  drawHUD(c, th); drawBanner(c, th);
+  if (g.flash > 0) {
+    c.fillStyle = `rgba(255,40,70,${clamp(g.flash, 0, .3)})`; c.fillRect(0, 0, W, H);
+    if (th === 'cyber') for (let i = 0; i < 5; i++) { c.fillStyle = i % 2 ? 'rgba(0,240,255,.3)' : 'rgba(255,42,109,.3)'; c.fillRect(rnd(-10, 20), rnd(0, H), rnd(120, W), rnd(2, 8)); }
+  }
+  if (th === 'cyber') { c.fillStyle = c.createPattern(tiles.scan, 'repeat'); c.fillRect(0, 0, W, H); }
+}
+
+/* ---------- 流程控制 ---------- */
+const el = { menu: $('#menu'), pause: $('#pause'), over: $('#over') };
+const show = (e, v) => e.classList.toggle('show', v);
+function applyTheme() {
+  document.body.dataset.theme = S.theme;
+  document.querySelector('meta[name="theme-color"]').content = TH[S.theme].bg;
+  document.querySelectorAll('.tcard').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.theme === S.theme)));
+}
+function refreshMenu() {
+  applyTheme();
+  $('#ctrlZone').setAttribute('aria-pressed', String(S.ctrl === 'zone'));
+  $('#ctrlStick').setAttribute('aria-pressed', String(S.ctrl === 'stick'));
+  $('#tgSfx').setAttribute('aria-pressed', String(S.sfx));
+  $('#tgMusic').setAttribute('aria-pressed', String(S.music));
+  $('#tgVib').setAttribute('aria-pressed', String(S.vib));
+  const nm = { retro: '復古', modern: '現代', cyber: '賽博龐克' };
+  $('#bestRow').innerHTML = ['retro', 'modern', 'cyber'].map(k => `<span>${nm[k]} <b>${S.best[k]}</b></span>`).join('');
+}
+function startGame() {
+  audioInit(); newGame(); state = 'play'; ptrs.clear();
+  show(el.menu, false); show(el.pause, false); show(el.over, false);
+  startMusic();
+}
+function pauseGame() {
+  if (state !== 'play') return; state = 'paused'; ptrs.clear(); stopMusic(); show(el.pause, true);
+}
+function resumeGame() {
+  if (state !== 'paused') return; state = 'play'; show(el.pause, false); startMusic();
+}
+function toMenu() {
+  state = 'menu'; G = null; stopMusic(); show(el.pause, false); show(el.over, false); show(el.menu, true); refreshMenu(); renderPreviews();
+}
+const CAUSE = { ceil: '被天花板的尖刺刺中', spike: '踩到尖刺階梯', rock: '被落石砸中', fall: '掉出畫面底部' };
+function gameOver() {
+  state = 'over'; const g = G, th = S.theme;
+  g.rec = g.floor > S.best[th];
+  if (g.rec) { S.best[th] = g.floor; save(); }
+  $('#ovFloor').textContent = g.floor;
+  $('#ovWhy').textContent = CAUSE[g.cause] || '';
+  $('#ovRec').classList.toggle('on', g.rec);
+  const nm = { retro: '復古', modern: '現代', cyber: '賽博龐克' };
+  $('#ovBest').innerHTML = `<span>${nm[th]}最佳</span><b>${S.best[th]} 層</b>`;
+  show(el.over, true);
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') pauseGame(); });
+window.addEventListener('blur', () => { if (state === 'play') pauseGame(); });
+
+/* 事件綁定 */
+document.querySelectorAll('.tcard').forEach(b => b.addEventListener('click', () => { S.theme = b.dataset.theme; save(); refreshMenu(); }));
+$('#ctrlZone').onclick = () => { S.ctrl = 'zone'; save(); refreshMenu(); };
+$('#ctrlStick').onclick = () => { S.ctrl = 'stick'; save(); refreshMenu(); };
+$('#tgSfx').onclick = () => { S.sfx = !S.sfx; save(); refreshMenu(); audioInit(); sfx('land'); };
+$('#tgMusic').onclick = () => { S.music = !S.music; save(); refreshMenu(); };
+$('#tgVib').onclick = () => { S.vib = !S.vib; save(); refreshMenu(); vibrate(30); };
+$('#btnPlay').onclick = startGame;
+$('#btnAgain').onclick = startGame;
+$('#btnResume').onclick = resumeGame;
+$('#btnRestart1').onclick = startGame;
+$('#btnMenu1').onclick = toMenu;
+$('#btnMenu2').onclick = toMenu;
+
+/* 選單預覽圖 */
+function renderPreviews() {
+  document.querySelectorAll('.tcard').forEach(b => {
+    const th = b.dataset.theme, cvp = b.querySelector('canvas'), c = cvp.getContext('2d');
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cvp.width, cvp.height);
+    c.setTransform(cvp.width / 120, 0, 0, cvp.height / 80, 0, 0);
+    c.imageSmoothingEnabled = th !== 'retro';
+    const T = TH[th];
+    if (th === 'modern') { const gr = c.createLinearGradient(0, 0, 0, 80); gr.addColorStop(0, '#d5eeea'); gr.addColorStop(1, '#f4fbf9'); c.fillStyle = gr; } else c.fillStyle = T.bg;
+    c.fillRect(0, 0, 120, 80);
+    c.save(); c.scale(120 / W, 120 / W); c.drawImage(tiles[th].bg, 0, 0); c.restore();
+    const mk = (type, x, y, w) => { const p = mkPlat(type, x, y, w, 0); p.dir = 1; return p; };
+    drawPlat(c, th, mk('spike', 8, 64, 50), 0);
+    drawPlat(c, th, mk('conv', 60, 56, 52), 0.3);
+    drawPlat(c, th, mk('normal', 22, 32, 56), 0);
+    drawPlayer(c, th, 40, 32 - PH, 1, 0, false, 0, 1);
+    // 兩側牆
+    c.save(); c.scale(120 / W, 120 / W); c.drawImage(tiles[th].wall, 0, 0); c.restore();
+  });
+}
+
+/* ---------- 主迴圈 ---------- */
+let last = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);
+  let dt = (now - last) / 1000; last = now; if (!(dt > 0)) return; if (dt > .04) dt = .04;
+  if (state === 'play') update(dt);
+  else if (state === 'dying') updateDying(dt);
+  else if (state === 'menu') menuY += 38 * dt;
+  render();
+}
+
+makeTiles(); makeSprites(); resize(); refreshMenu(); renderPreviews();
+requestAnimationFrame(frame);
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener('load', () => { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} });
+}
+// 供自動化測試使用
+window.__game = { get G() { return G; }, get state() { return state; }, start: startGame, setDir: d => { forceDir = d; }, setTheme: t => { S.theme = t; refreshMenu(); }, S };
+})();
+</script>
+</body>
+</html>
