@@ -59,7 +59,9 @@ h2{margin:0;font-size:22px;text-align:center}
 .tcard canvas{width:100%;height:auto;display:block;border-radius:calc(var(--rad)*.35)}
 .tcard span{font-size:13px;font-weight:var(--hw)}
 .tcard[aria-pressed="true"]{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac)}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px}
+.seg .chip{padding:6px 4px;font-size:13px}
+[hidden]{display:none!important}
 .chips{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .chip{appearance:none;font:inherit;letter-spacing:inherit;color:var(--fg);background:transparent;min-height:46px;padding:6px 8px;
   border:2px solid var(--fg2);border-radius:calc(var(--rad)*.6);cursor:pointer;font-size:14px;font-weight:var(--hw)}
@@ -105,6 +107,7 @@ ul.help{margin:0;padding-left:18px;font-size:13px;line-height:1.6;color:var(--fg
       <div class="seg">
         <button class="chip" id="ctrlZone" aria-pressed="true">按住左右半邊</button>
         <button class="chip" id="ctrlStick" aria-pressed="false">浮動搖桿</button>
+        <button class="chip" id="ctrlTilt" aria-pressed="false" hidden>體感傾斜</button>
       </div>
     </div>
     <div class="chips">
@@ -458,14 +461,38 @@ window.addEventListener('keyup', e => {
   if (k === 'ArrowLeft' || k === 'a' || k === 'A') keys.l = false;
   if (k === 'ArrowRight' || k === 'd' || k === 'D') keys.r = false;
 });
+/* ---------- 體感（陀螺儀）---------- */
+const tilt = { gamma: null, center: 0, ok: false };
+const TILT_DEAD = 4, TILT_MAX = 22;
+const tiltActive = () => S.ctrl === 'tilt' && tilt.ok && tilt.gamma !== null;
+const tiltCalibrate = () => { if (tilt.gamma !== null) tilt.center = tilt.gamma; };
+function tiltDir() {
+  const a = tilt.gamma - tilt.center, m = Math.abs(a);
+  if (m < TILT_DEAD) return 0;
+  return Math.sign(a) * Math.pow(Math.min(1, (m - TILT_DEAD) / (TILT_MAX - TILT_DEAD)), .85);
+}
+window.addEventListener('deviceorientation', e => {
+  if (e.gamma === null || e.gamma === undefined) return;
+  let g = e.gamma;
+  const ang = (screen.orientation && screen.orientation.angle) || 0;
+  if (ang === 90) g = -(e.beta || 0); else if (ang === 270) g = (e.beta || 0);
+  tilt.gamma = g;
+  if (!tilt.ok) { tilt.ok = true; if (state === 'menu') refreshMenu(); }
+});
+async function tiltPermission() {
+  const D = window.DeviceOrientationEvent;
+  if (D && typeof D.requestPermission === 'function') { try { await D.requestPermission(); } catch (e) {} }
+}
 function readDir() {
   if (forceDir !== null) return forceDir;
   let d = 0;
   if (keys.l) d -= 1; if (keys.r) d += 1;
   if (ptrs.size) {
     const last = [...ptrs.values()].pop();
-    d = S.ctrl === 'zone' ? (last.x < W / 2 ? -1 : 1) : last.a;
+    if (S.ctrl === 'stick') d = last.a;
+    else if (!tiltActive()) d = last.x < W / 2 ? -1 : 1;
   }
+  if (tiltActive() && !(keys.l || keys.r)) d = tiltDir();
   return clamp(d, -1, 1);
 }
 
@@ -799,8 +826,8 @@ function drawHUD(c, th) {
   // 操作提示
   if (g.hintT > 0) {
     c.globalAlpha = clamp(g.hintT, 0, 1) * .85;
-    const s = S.ctrl === 'zone' ? ['◀ 按住左半', '按住右半 ▶'] : ['◀ 在畫面上左右拖曳 ▶', ''];
-    if (S.ctrl === 'zone') { txt(c, th, s[0], W * .25, H - 46, 14, T.ink, 'center', true); txt(c, th, s[1], W * .75, H - 46, 14, T.ink, 'center', true); }
+    const s = tiltActive() ? ['◀ 左右傾斜手機 ▶', ''] : S.ctrl === 'zone' || S.ctrl === 'tilt' ? ['◀ 按住左半', '按住右半 ▶'] : ['◀ 在畫面上左右拖曳 ▶', ''];
+    if (s[1]) { txt(c, th, s[0], W * .25, H - 46, 14, T.ink, 'center', true); txt(c, th, s[1], W * .75, H - 46, 14, T.ink, 'center', true); }
     else txt(c, th, s[0], W / 2, H - 46, 14, T.ink, 'center', true);
     c.globalAlpha = 1;
   }
@@ -879,8 +906,10 @@ function applyTheme() {
 }
 function refreshMenu() {
   applyTheme();
-  $('#ctrlZone').setAttribute('aria-pressed', String(S.ctrl === 'zone'));
   $('#ctrlStick').setAttribute('aria-pressed', String(S.ctrl === 'stick'));
+  $('#ctrlTilt').hidden = !tilt.ok;
+  $('#ctrlTilt').setAttribute('aria-pressed', String(S.ctrl === 'tilt' && tilt.ok));
+  $('#ctrlZone').setAttribute('aria-pressed', String(S.ctrl !== 'stick' && !(S.ctrl === 'tilt' && tilt.ok)));
   $('#tgSfx').setAttribute('aria-pressed', String(S.sfx));
   $('#tgMusic').setAttribute('aria-pressed', String(S.music));
   $('#tgVib').setAttribute('aria-pressed', String(S.vib));
@@ -888,7 +917,8 @@ function refreshMenu() {
   $('#bestRow').innerHTML = ['retro', 'modern', 'cyber'].map(k => `<span>${nm[k]} <b>${S.best[k]}</b></span>`).join('');
 }
 function startGame() {
-  audioInit(); newGame(); state = 'play'; ptrs.clear();
+  audioInit(); tiltCalibrate(); newGame(); state = 'play'; ptrs.clear();
+  try { if (S.ctrl === 'tilt' && screen.orientation && screen.orientation.lock) screen.orientation.lock('portrait').catch(() => {}); } catch (e) {}
   show(el.menu, false); show(el.pause, false); show(el.over, false);
   startMusic();
 }
@@ -896,7 +926,7 @@ function pauseGame() {
   if (state !== 'play') return; state = 'paused'; ptrs.clear(); stopMusic(); show(el.pause, true);
 }
 function resumeGame() {
-  if (state !== 'paused') return; state = 'play'; show(el.pause, false); startMusic();
+  if (state !== 'paused') return; tiltCalibrate(); state = 'play'; show(el.pause, false); startMusic();
 }
 function toMenu() {
   state = 'menu'; G = null; stopMusic(); show(el.pause, false); show(el.over, false); show(el.menu, true); refreshMenu(); renderPreviews();
@@ -920,6 +950,7 @@ window.addEventListener('blur', () => { if (state === 'play') pauseGame(); });
 document.querySelectorAll('.tcard').forEach(b => b.addEventListener('click', () => { S.theme = b.dataset.theme; save(); refreshMenu(); }));
 $('#ctrlZone').onclick = () => { S.ctrl = 'zone'; save(); refreshMenu(); };
 $('#ctrlStick').onclick = () => { S.ctrl = 'stick'; save(); refreshMenu(); };
+$('#ctrlTilt').onclick = async () => { await tiltPermission(); S.ctrl = 'tilt'; save(); refreshMenu(); };
 $('#tgSfx').onclick = () => { S.sfx = !S.sfx; save(); refreshMenu(); audioInit(); sfx('land'); };
 $('#tgMusic').onclick = () => { S.music = !S.music; save(); refreshMenu(); };
 $('#tgVib').onclick = () => { S.vib = !S.vib; save(); refreshMenu(); vibrate(30); };
