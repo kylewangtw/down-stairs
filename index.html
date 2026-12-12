@@ -29,6 +29,11 @@ body[data-theme="sky"]{
   --panel:#ffffff; --edge:transparent; --rad:22px; --shadow:0 10px 30px rgba(11,42,85,.22);
   --font:"Google Sans",Roboto,system-ui,"Noto Sans TC",sans-serif; --hw:700; --ls:0;
 }
+body[data-theme="train"]{
+  --bg:#1d2433; --fg:#f5f7fa; --fg2:#9aa5b8; --ac:#ffd400; --ac-ink:#1d2433;
+  --panel:#2a3347; --edge:#ffd400; --rad:6px; --shadow:0 8px 24px rgba(0,0,0,.45);
+  --font:"Google Sans",Roboto,system-ui,"Noto Sans TC",sans-serif; --hw:700; --ls:0;
+}
 body[data-theme="cyber"]{
   --bg:#06030f; --fg:#e8fbff; --fg2:#7a7fb0; --ac:#00f0ff; --ac-ink:#06030f;
   --panel:#0d0720; --edge:#ff2a6d; --rad:2px; --shadow:0 0 18px rgba(255,42,109,.45);
@@ -62,7 +67,9 @@ h2{margin:0;font-size:22px;text-align:center}
 .tag{margin:-6px 0 0;text-align:center;color:var(--fg2);font-size:14px}
 .sec{display:flex;flex-direction:column;gap:6px}
 .lab{font-size:12px;color:var(--fg2)}
-.themes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.themes{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.tcard:nth-child(-n+3){grid-column:span 2}
+.tcard:nth-child(n+4){grid-column:span 3}
 .tcard{appearance:none;font:inherit;color:inherit;letter-spacing:0;background:transparent;padding:4px 4px 6px;
   border:2px solid var(--fg2);border-radius:calc(var(--rad)*.6);display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;min-height:48px}
 .tcard canvas{width:100%;height:auto;display:block;border-radius:calc(var(--rad)*.35)}
@@ -84,7 +91,7 @@ body[data-theme="cyber"] .big{border-width:1.5px;text-transform:uppercase}
 .big.alt{background:transparent;color:var(--fg);border-color:var(--fg2);box-shadow:none;font-size:16px;min-height:50px}
 body[data-theme="modern"] .big.alt{border:2px solid var(--fg2)}
 .stack{display:flex;flex-direction:column;gap:10px}
-.best{display:flex;justify-content:space-between;font-size:13px;color:var(--fg2);gap:8px}
+.best{display:flex;flex-wrap:wrap;justify-content:space-between;font-size:13px;color:var(--fg2);gap:4px 10px}
 .best b{color:var(--fg)}
 ul.help{margin:0;padding-left:18px;font-size:13px;line-height:1.6;color:var(--fg2)}
 .score{text-align:center;font-size:56px;font-weight:var(--hw);line-height:1;color:var(--ac)}
@@ -110,6 +117,7 @@ ul.help{margin:0;padding-left:18px;font-size:13px;line-height:1.6;color:var(--fg
         <button class="tcard" data-theme="modern" aria-pressed="false"><canvas width="144" height="96"></canvas><span>現代</span></button>
         <button class="tcard" data-theme="cyber" aria-pressed="false"><canvas width="144" height="96"></canvas><span>賽博龐克</span></button>
         <button class="tcard" data-theme="sky" aria-pressed="false"><canvas width="144" height="96"></canvas><span>飛機</span></button>
+        <button class="tcard" data-theme="train" aria-pressed="false"><canvas width="144" height="96"></canvas><span>火車</span></button>
       </div>
     </div>
     <div class="sec">
@@ -129,7 +137,7 @@ ul.help{margin:0;padding-left:18px;font-size:13px;line-height:1.6;color:var(--fg
     <div class="best" id="bestRow"></div>
     <ul class="help">
       <li>按住畫面左半或右半邊移動，踩上新的階梯回 1 格血。</li>
-      <li>尖刺階梯與天花板各扣 4 格血，掉出畫面底部就結束。飛機風格還會有飛機從側邊衝過來。</li>
+      <li>尖刺階梯與天花板各扣 4 格血，掉出畫面底部就結束。飛機、火車風格還會有交通工具從側邊衝過來。</li>
       <li>越往下越難：翻板、移動階梯、強風、落石、停電、操作反轉。</li>
     </ul>
   </div>
@@ -181,6 +189,7 @@ const ZONES = [0, 12, 25, 40, 55, 70, 90];
 const ZNAME = {
   retro:  ['地下室', '鐵釘走廊', '翻板迴廊', '搖晃地板', '落石礦坑', '停電深淵', '崩壞之底'],
   modern: ['入門區', '尖刺區', '翻板區', '滑動區', '崩塌區', '暗區', '極限區'],
+  train:  ['月台', '隧道入口', '換乘通道', '地下三層', '深層隧道', '停電區間', '終點站'],
   sky:    ['平流層', '高空氣流', '雲海', '雷雨區', '颱風眼', '低空航道', '機場上空'],
   cyber:  ['NEON LOBBY', 'SPIKE GRID', 'GLITCH FLOOR', 'DRIFT NET', 'DEBRIS FIELD', 'BLACKOUT', 'CORE MELTDOWN']
 };
@@ -188,18 +197,21 @@ const ZSUB = ['按住左右半邊移動，踩階梯回血', '出現尖刺階梯�
   '階梯開始左右滑動，強風來襲', '階梯會崩塌，小心落石', '停電，階梯變得濕滑', '操作隨時會反轉'];
 const ZSUB_SKY = ['小心，飛機會從側邊衝過來', '出現尖刺雲與彈簧', '出現翻板雲，站太久會掉下去', '雲開始滑動，強風來襲',
   '雲會崩塌，飛機越來越密', '停電，雲變得濕滑', '操作隨時會反轉，兩側同時來機'];
-const THNAME = { retro: '復古', modern: '現代', cyber: '賽博龐克', sky: '飛機' };
-const THEMES = ['retro', 'modern', 'cyber', 'sky'];
-const zsub = (th, z) => th === 'sky' ? ZSUB_SKY[z] : ZSUB[z];
+const ZSUB_TRAIN = ['小心，火車會從隧道兩側衝過來', '出現尖刺板與彈簧', '出現翻板，站太久會掉下去', '板子開始滑動，隧道吹起強風',
+  '板子會崩塌，列車越來越長', '停電，地面變得濕滑', '操作隨時會反轉，兩側同時來車'];
+const THNAME = { retro: '復古', modern: '現代', cyber: '賽博龐克', sky: '飛機', train: '火車' };
+const THEMES = ['retro', 'modern', 'cyber', 'sky', 'train'];
+const zsub = (th, z) => th === 'sky' ? ZSUB_SKY[z] : th === 'train' ? ZSUB_TRAIN[z] : ZSUB[z];
+const hasVehicle = th => th === 'sky' || th === 'train';
 const isSoft = th => th === 'modern' || th === 'sky';
 const zoneOf = f => { let z = 0; for (let i = 0; i < ZONES.length; i++) if (f >= ZONES[i]) z = i; return z; };
 
 /* ---------- 存檔 ---------- */
-let S = { theme: 'retro', ctrl: 'zone', sfx: true, music: true, vib: true, best: { retro: 0, modern: 0, cyber: 0, sky: 0 } };
+let S = { theme: 'retro', ctrl: 'zone', sfx: true, music: true, vib: true, best: { retro: 0, modern: 0, cyber: 0, sky: 0, train: 0 } };
 try {
   const raw = JSON.parse(localStorage.getItem('xlt1') || '{}');
   Object.assign(S, raw);
-  S.best = Object.assign({ retro: 0, modern: 0, cyber: 0, sky: 0 }, raw.best || {});
+  S.best = Object.assign({ retro: 0, modern: 0, cyber: 0, sky: 0, train: 0 }, raw.best || {});
   if (!THEMES.includes(S.theme)) S.theme = 'retro';
 } catch (e) {}
 const save = () => { try { localStorage.setItem('xlt1', JSON.stringify(S)); } catch (e) {} };
@@ -215,6 +227,9 @@ const TH = {
   sky: { font: '"Google Sans",Roboto,system-ui,"Noto Sans TC",sans-serif', bg: '#7fc1ff', ink: '#0b2a55', ink2: '#46698f',
     hp: '#ff5d73', hpOff: '#a9c9e8', spk: '#ff4d6d', danger: '#ff4d6d', r: 6,
     plat: { normal: '#ffffff', spike: '#8a97ad', conv: '#ffd166', spring: '#7ae582', fake: '#ffb3d1', move: '#c3b1ff', crumble: '#cdbfae', ice: '#a6efff' } },
+  train: { font: '"Google Sans",Roboto,system-ui,"Noto Sans TC",sans-serif', bg: '#1d2433', ink: '#f5f7fa', ink2: '#9aa5b8',
+    hp: '#ff5a4d', hpOff: '#3b4458', spk: '#ff5a4d', danger: '#ff5a4d', r: 3,
+    plat: { normal: '#9aa3b2', spike: '#6b7280', conv: '#3aa0ff', spring: '#34d399', fake: '#d6a45c', move: '#a78bfa', crumble: '#8d6e63', ice: '#a5f3fc' } },
   cyber: { font: 'ui-monospace,"Roboto Mono","Noto Sans Mono CJK TC",monospace', bg: '#06030f', ink: '#e8fbff', ink2: '#7a7fb0',
     hp: '#ff2a6d', hpOff: '#2a1740', spk: '#ff2a6d', danger: '#ff2a6d', r: 2,
     plat: { normal: '#00f0ff', spike: '#00f0ff', conv: '#fcee0a', spring: '#05ffa1', fake: '#b967ff', move: '#ff9a00', crumble: '#ff6bd5', ice: '#9ffcff' } }
@@ -250,7 +265,7 @@ function noise(d, vol) {
   s.buffer = noiseBuf; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
   s.connect(g); g.connect(sfxG); s.start(t); s.stop(t + d + .02);
 }
-const WAVE = { retro: 'square', modern: 'triangle', cyber: 'sawtooth', sky: 'sine' };
+const WAVE = { retro: 'square', modern: 'triangle', cyber: 'sawtooth', sky: 'sine', train: 'triangle' };
 function sfx(n) {
   const w = WAVE[S.theme];
   switch (n) {
@@ -262,6 +277,8 @@ function sfx(n) {
     case 'zone': [392, 523, 659, 784].forEach((f, i) => setTimeout(() => tone(f, .15, w, .07), i * 90)); break;
     case 'warn': tone(700, .1, 'square', .05); setTimeout(() => tone(700, .1, 'square', .05), 170); break;
     case 'whoosh': noise(.55, .07); tone(320, .5, 'sawtooth', .035, 90); break;
+    case 'bell': [0, 1, 2, 3, 4, 5].forEach(i => setTimeout(() => tone(i % 2 ? 988 : 784, .09, 'square', .05), i * 190)); break;
+    case 'horn': tone(170, .75, 'sawtooth', .07); tone(214, .75, 'sawtooth', .05); noise(.5, .05); break;
     case 'rock': tone(130, .18, 'square', .06, 50); break;
     case 'die': tone(420, .8, 'sawtooth', .12, 40); noise(.4, .08); break;
   }
@@ -269,6 +286,7 @@ function sfx(n) {
 const SONG = {
   retro:  { bpm: 142, base: 110,  wave: 'square',   bass: [0, 0, 0, 0, 5, 5, 3, 3], arp: [0, 3, 7, 12, 7, 3] },
   modern: { bpm: 104, base: 98,   wave: 'triangle', bass: [0, 0, -4, -4, -2, -2, -5, -5], arp: [0, 4, 7, 11, 7, 4] },
+  train:  { bpm: 120, base: 98, wave: 'triangle', bass: [0, 0, 0, 0, 3, 3, -2, -2], arp: [0, 0, 7, 0, 7, 12] },
   sky:    { bpm: 112, base: 130.8, wave: 'sine', bass: [0, 0, 5, 5, 7, 7, 3, 3], arp: [0, 4, 7, 12, 7, 4] },
   cyber:  { bpm: 128, base: 82.4, wave: 'sawtooth', bass: [0, 0, 0, 3, 0, 0, 5, 3], arp: [0, 7, 12, 15, 12, 7] }
 };
@@ -363,6 +381,19 @@ function makeTiles() {
       for (const x0 of [0, W - WALL]) { c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(x0, 0, WALL, TILE);
         c.fillStyle = 'rgba(255,255,255,.95)'; for (let y = 0; y < TILE; y += 32) { c.beginPath(); c.arc(x0 + WALL / 2, y + 16, 6, 0, 7); c.fill(); }
         c.fillStyle = 'rgba(30,80,160,.3)'; c.fillRect(x0 ? x0 : WALL - 1, 0, 1, TILE); }
+    })
+  };
+  tiles.train = {
+    bg: mkCanvas(W, TILE, c => {
+      c.fillStyle = 'rgba(255,255,255,.05)'; for (let y = 0; y < TILE; y += 64) c.fillRect(0, y, W, 6);
+      for (const x of [54, 296]) { c.fillStyle = 'rgba(120,135,160,.28)'; c.fillRect(x, 0, 14, TILE); c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(x + 2, 0, 3, TILE); c.fillStyle = 'rgba(0,0,0,.25)'; for (let y = 20; y < TILE; y += 64) c.fillRect(x - 3, y, 20, 6); }
+      c.fillStyle = 'rgba(255,240,170,.16)'; for (let y = 32; y < TILE; y += 128) { c.fillRect(150, y, 60, 5); }
+      c.fillStyle = 'rgba(255,255,255,.05)'; for (let i = 0; i < 18; i++) c.fillRect(sr() * W, sr() * TILE, 2, 2);
+    }),
+    wall: mkCanvas(W, TILE, c => {
+      for (const x0 of [0, W - WALL]) { c.fillStyle = '#cfd6e0'; c.fillRect(x0, 0, WALL, TILE);
+        c.fillStyle = 'rgba(0,0,0,.18)'; for (let y = 0; y < TILE; y += 12) c.fillRect(x0, y, WALL, 1); c.fillRect(x0 + WALL / 2, 0, 1, TILE);
+        c.fillStyle = '#2563eb'; c.fillRect(x0, 0, WALL, 0); c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(x0 ? x0 : WALL - 2, 0, 2, TILE); }
     })
   };
   // 掃描線（賽博龐克用）
@@ -573,14 +604,16 @@ function spawnRock() {
 }
 function spawnPlane(second) {
   const g = G, pl = g.pl, f = g.floor;
-  const jet = f >= 35 && Math.random() < Math.min(.8, .3 + (f - 35) * .01);
-  const speed = jet ? 420 : 250 + Math.min(f, 60), warn = jet ? .9 : 1.1;
+  const train = S.theme === 'train', cars = Math.min(5, 3 + Math.floor(f / 40));
+  const jet = !train && f >= 35 && Math.random() < Math.min(.8, .3 + (f - 35) * .01);
+  const speed = train ? Math.min(430, 300 + f * 1.8) : jet ? 420 : 250 + Math.min(f, 60), warn = train ? 1.3 : jet ? .9 : 1.1;
+  const hw = train ? cars * 21 : jet ? 26 : 22;
   let dir = Math.random() < .5 ? -1 : 1; if (second && g.lastPlaneDir) dir = -g.lastPlaneDir; g.lastPlaneDir = dir;
-  const sx = dir > 0 ? -30 : W + 30, px = pl.x + PW / 2, tArr = warn + Math.abs(px - sx) / speed;
+  const sx = dir > 0 ? -hw - 12 : W + hw + 12, px = pl.x + PW / 2, tArr = warn + Math.abs(px - sx) / speed;
   const vy = pl.on ? -g.scroll : clamp(pl.vy * .6, -200, 300);
   const y = clamp(pl.y + PH / 2 + vy * tArr, CEIL + 34, H - 30);
-  g.planes.push({ x: sx, y, dir, speed, kind: jet ? 'jet' : 'prop', st: 'warn', t: warn, hw: jet ? 26 : 22 });
-  sfx('warn');
+  g.planes.push({ x: sx, y, dir, speed, kind: train ? 'train' : jet ? 'jet' : 'prop', cars, st: 'warn', t: warn, hw, hh: train ? 15 : 8 });
+  sfx(train ? 'bell' : 'warn');
 }
 function startEvent() {
   const g = G, f = g.floor, opts = [];
@@ -609,11 +642,11 @@ function update(dt) {
   const on = k => g.ev && g.ev.kind === k && g.ev.on ? 1 : 0;
   g.windK = approach(g.windK, on('wind'), dt * 2); g.darkK = approach(g.darkK, on('dark'), dt * 1.6); g.revK = approach(g.revK, on('rev'), dt * 4);
   g.wind = g.ev && g.ev.kind === 'wind' ? g.ev.dir * g.windK : 0;
-  if (S.theme === 'sky' && f >= 6) {
+  if (hasVehicle(S.theme) && f >= 6) {
     g.planeT -= dt;
-    if (g.planeT <= 0) { g.planeT = Math.max(1.5, rnd(3.4, 5.2) - f * .02); spawnPlane(false); if (f >= 60 && Math.random() < .45) setTimeout(() => { if (G && state === 'play') spawnPlane(true); }, 450); }
+    if (g.planeT <= 0) { g.planeT = Math.max(S.theme === 'train' ? 2.2 : 1.5, rnd(3.4, 5.2) + (S.theme === 'train' ? .8 : 0) - f * .02); spawnPlane(false); if (f >= 60 && Math.random() < (S.theme === 'train' ? .35 : .45)) setTimeout(() => { if (G && state === 'play') spawnPlane(true); }, 450); }
   }
-  if (f >= 55 && S.theme !== 'sky') { g.rockT -= dt; if (g.rockT <= 0) { g.rockT = Math.max(1, rnd(1.8, 3.2) - (f - 55) * .012); spawnRock(); if (f >= 90 && Math.random() < .4) setTimeout(() => G && state === 'play' && spawnRock(), 350); } }
+  if (f >= 55 && !hasVehicle(S.theme)) { g.rockT -= dt; if (g.rockT <= 0) { g.rockT = Math.max(1, rnd(1.8, 3.2) - (f - 55) * .012); spawnRock(); if (f >= 90 && Math.random() < .4) setTimeout(() => G && state === 'play' && spawnRock(), 350); } }
 
   /* 階梯 */
   for (const p of g.plats) {
@@ -685,13 +718,13 @@ function update(dt) {
   /* 飛機 */
   for (let i = g.planes.length - 1; i >= 0; i--) {
     const q = g.planes[i];
-    if (q.st === 'warn') { q.t -= dt; if (q.t <= 0) { q.st = 'fly'; sfx('whoosh'); } continue; }
+    if (q.st === 'warn') { q.t -= dt; if (q.t <= 0) { q.st = 'fly'; sfx(q.kind === 'train' ? 'horn' : 'whoosh'); } continue; }
     q.x += q.dir * q.speed * dt;
-    if (!g.dead && pl.inv <= 0 && Math.abs(q.x - (pl.x + PW / 2)) < q.hw + 8 && Math.abs(q.y - (pl.y + PH / 2)) < 21) {
-      const old = pl.on; hurt(3, 'plane');
-      if (!g.dead) { pl.vx = q.dir * 260; pl.kbT = .25; pl.vy = -170; pl.on = null; pl.noLand = old; pl.noLandT = .3; }
+    if (!g.dead && pl.inv <= 0 && Math.abs(q.x - (pl.x + PW / 2)) < q.hw + 8 && Math.abs(q.y - (pl.y + PH / 2)) < q.hh + 13) {
+      const old = pl.on, tr = q.kind === 'train'; hurt(tr ? 4 : 3, tr ? 'train' : 'plane');
+      if (!g.dead) { pl.vx = q.dir * (tr ? 330 : 260); pl.kbT = .25; pl.vy = -170; pl.on = null; pl.noLand = old; pl.noLandT = .3; }
     }
-    if (q.x < -60 || q.x > W + 60) g.planes.splice(i, 1);
+    if (q.x < -q.hw - 60 || q.x > W + q.hw + 60) g.planes.splice(i, 1);
   }
   updateParts(dt);
 }
@@ -717,6 +750,13 @@ function body(c, th, x, y, w, h, col) {
     c.fillStyle = col; c.fillRect(x, y, w, h);
     c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(x, y, w, 3);
     c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(x, y + h - 3, w, 3);
+  } else if (th === 'train') {
+    c.fillStyle = 'rgba(0,0,0,.35)'; rr(c, x + 1, y + 4, w, h, 3); c.fill();
+    c.fillStyle = col; rr(c, x, y, w, h, 3); c.fill();
+    c.fillStyle = '#ffd400'; c.fillRect(x, y, w, 3);
+    c.fillStyle = 'rgba(0,0,0,.45)'; for (let xx = x + 4; xx < x + w - 3; xx += 8) c.fillRect(xx, y, 4, 3);
+    c.fillStyle = 'rgba(0,0,0,.22)'; c.fillRect(x, y + h - 3, w, 3);
+    c.fillStyle = 'rgba(255,255,255,.35)'; for (let xx = x + 7; xx < x + w - 4; xx += 16) { c.beginPath(); c.arc(xx, y + 8, 1.3, 0, 7); c.fill(); }
   } else if (th === 'sky') {
     c.fillStyle = 'rgba(20,60,130,.18)'; rr(c, x + 1, y + 4, w, h, 6); c.fill();
     c.fillStyle = col; rr(c, x, y, w, h, 6); c.fill();
@@ -792,6 +832,16 @@ function drawPlayer(c, th, x, y, face, anim, air, t, alpha) {
   if (th === 'retro') {
     const fr = air ? 'air' : (Math.abs(anim) < .01 ? 'stand' : (Math.floor(anim) % 2 ? 'walkA' : 'walkB'));
     c.imageSmoothingEnabled = false; c.translate(x + PW / 2, y); c.scale(face, 1); c.drawImage(SPR[fr], -PW / 2, 0);
+  } else if (th === 'train') {
+    const ls = air ? 4 : Math.sin(anim * 3) * 3, cx = x + PW / 2;
+    c.fillStyle = '#111827'; rr(c, cx - 6 + ls * face, y + 21, 5, 5, 2); c.fill(); rr(c, cx + 1 - ls * face, y + 21, 5, 5, 2); c.fill();
+    c.fillStyle = '#2563eb'; rr(c, x + 2, y + 12, 16, 11, 4); c.fill();
+    c.fillStyle = '#ffd400'; c.fillRect(x + 2, y + 17, 16, 2.5);
+    c.fillStyle = '#ffd9bd'; c.beginPath(); c.arc(cx, y + 8, 8, 0, 7); c.fill();
+    c.fillStyle = '#1e3a8a'; c.beginPath(); c.arc(cx, y + 6, 8.6, Math.PI * .98, Math.PI * 2.02); c.fill(); c.fillRect(cx - 1 + (face > 0 ? 1 : -9), y + 4.5, 9, 2.2);
+    c.fillStyle = '#ffd400'; c.fillRect(cx - 2, y - 1.5, 4, 3);
+    c.fillStyle = '#16302b'; c.beginPath(); c.arc(cx + face * 1.5, y + 10, 1.4, 0, 7); c.arc(cx + face * 5.5, y + 10, 1.4, 0, 7); c.fill();
+    if (air) { c.strokeStyle = '#ffd9bd'; c.lineWidth = 2.5; c.lineCap = 'round'; c.beginPath(); c.moveTo(x + 2, y + 15); c.lineTo(x - 2, y + 8); c.moveTo(x + 18, y + 15); c.lineTo(x + 22, y + 8); c.stroke(); }
   } else if (th === 'sky') {
     const ls = air ? 4 : Math.sin(anim * 3) * 3, cx = x + PW / 2;
     c.fillStyle = '#5b3a1e'; rr(c, cx - 6 + ls * face, y + 21, 5, 5, 2); c.fill(); rr(c, cx + 1 - ls * face, y + 21, 5, 5, 2); c.fill();
@@ -844,6 +894,7 @@ function drawCeiling(c, th) {
   const T = TH[th];
   if (th === 'retro') { c.fillStyle = '#2a2548'; c.fillRect(0, 0, W, CEIL - 10); c.fillStyle = '#000'; c.fillRect(0, CEIL - 11, W, 2); }
   else if (th === 'modern') { c.fillStyle = '#2b3a42'; c.fillRect(0, 0, W, CEIL - 10); }
+  else if (th === 'train') { c.fillStyle = '#2a3142'; c.fillRect(0, 0, W, CEIL - 10); c.fillStyle = '#fff3b0'; for (let x = 30; x < W; x += 90) c.fillRect(x, 0, 36, 4); c.fillStyle = '#0f1420'; c.fillRect(0, CEIL - 12, W, 2); }
   else if (th === 'sky') { c.fillStyle = '#3c4a68'; c.fillRect(0, 0, W, CEIL - 10); c.fillStyle = '#2e3a56'; for (let x = 6; x < W; x += 34) { c.beginPath(); c.arc(x, CEIL - 10, 9, 0, Math.PI); c.fill(); } }
   else { c.fillStyle = '#12061f'; c.fillRect(0, 0, W, CEIL - 10); c.fillStyle = '#ff2a6d'; c.fillRect(0, CEIL - 11, W, 1.5); }
   const sw = 20;
@@ -857,6 +908,7 @@ function drawCeiling(c, th) {
 /* ---------- 繪製：背景 ---------- */
 function bgFill(c, th, h) {
   if (th === 'modern') { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#d5eeea'); gr.addColorStop(1, '#f4fbf9'); return gr; }
+  if (th === 'train') { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#111827'); gr.addColorStop(1, '#2d384d'); return gr; }
   if (th === 'sky') { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#2f7fe0'); gr.addColorStop(1, '#8fcdff'); return gr; }
   return TH[th].bg;
 }
@@ -880,7 +932,34 @@ function drawPlane(c, q, t) {
   }
   c.restore();
 }
+function drawTrain(c, q, t) {
+  const n = q.cars || 3, L = n * 42;
+  c.save(); c.translate(q.x, q.y); c.scale((q.dir || 1) * (q.s || 1), q.s || 1);
+  c.lineJoin = 'round'; c.lineWidth = 1.3; c.strokeStyle = '#0b1020';
+  for (let i = 0; i < n; i++) {
+    const x0 = -L / 2 + i * 42, front = i === n - 1, shake = Math.sin(t * 40 + i) * .5;
+    c.save(); c.translate(0, shake);
+    c.fillStyle = '#9aa5b8'; c.fillRect(x0 - 2, 6, 5, 3);
+    c.fillStyle = i % 2 ? '#e5e7eb' : '#f3f4f6'; c.beginPath();
+    if (front) { c.moveTo(x0 + 1, -14); c.lineTo(x0 + 31, -14); c.lineTo(x0 + 42, -4); c.lineTo(x0 + 42, 12); c.lineTo(x0 + 1, 12); }
+    else { c.moveTo(x0 + 3, -14); c.lineTo(x0 + 39, -14); c.quadraticCurveTo(x0 + 41, -14, x0 + 41, -12); c.lineTo(x0 + 41, 12); c.lineTo(x0 + 1, 12); c.lineTo(x0 + 1, -12); c.quadraticCurveTo(x0 + 1, -14, x0 + 3, -14); }
+    c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#2563eb'; c.fillRect(x0 + 1.5, 4, front ? 40 : 39, 3);
+    c.fillStyle = '#fff3b0'; const nw = front ? 2 : 3; for (let j = 0; j < nw; j++) c.fillRect(x0 + 5 + j * 11, -10, 8, 9);
+    if (front) { c.fillStyle = '#fff3b0'; c.beginPath(); c.moveTo(x0 + 31, -10); c.lineTo(x0 + 38, -3); c.lineTo(x0 + 31, -3); c.fill(); c.fillStyle = '#ffe066'; c.beginPath(); c.arc(x0 + 40.5, 8, 2, 0, 7); c.fill(); }
+    c.restore();
+    c.fillStyle = '#1f2937'; for (const wx of [9, 31]) { c.beginPath(); c.arc(x0 + wx, 12.5, 4, 0, 7); c.fill(); c.fillStyle = '#9aa5b8'; c.beginPath(); c.arc(x0 + wx, 12.5, 1.4, 0, 7); c.fill(); c.fillStyle = '#1f2937'; }
+  }
+  c.restore();
+}
 function drawLane(c, q, t) {
+  if (q.kind === 'train') {
+    const on = Math.floor(t * 6) % 2;
+    c.fillStyle = on ? 'rgba(255,90,77,.24)' : 'rgba(255,212,0,.12)'; c.fillRect(0, q.y - 16, W, 32);
+    c.fillStyle = '#ffd400'; for (let x = 0; x < W; x += 24) { c.beginPath(); c.moveTo(x, q.y - 16); c.lineTo(x + 8, q.y - 16); c.lineTo(x, q.y - 8); c.fill(); c.beginPath(); c.moveTo(x + 12, q.y + 16); c.lineTo(x + 20, q.y + 16); c.lineTo(x + 12, q.y + 8); c.fill(); }
+    for (const [lx, a] of [[14, on], [W - 14, 1 - on]]) { c.fillStyle = '#222'; c.beginPath(); c.arc(lx, q.y, 10, 0, 7); c.fill(); c.fillStyle = a ? '#ff3b30' : '#5a1a16'; c.beginPath(); c.arc(lx, q.y, 7, 0, 7); c.fill(); }
+    return;
+  }
   c.fillStyle = Math.floor(t * 10) % 2 ? 'rgba(255,60,80,.22)' : 'rgba(255,60,80,.08)'; c.fillRect(0, q.y - 10, W, 20);
   const d = q.dir, ex = d > 0 ? 14 : W - 14;
   c.fillStyle = '#ff3b4f'; c.beginPath(); c.moveTo(ex - d * 8, q.y - 11); c.lineTo(ex + d * 10, q.y); c.lineTo(ex - d * 8, q.y + 11); c.closePath(); c.fill();
@@ -893,6 +972,7 @@ function drawBg(c, th, by, floor) {
   const tl = tiles[th];
   let y = -((by * .4) % TILE); for (; y < H; y += TILE) c.drawImage(tl.bg, 0, y);
   if (th === 'modern') { c.fillStyle = `rgba(15,45,55,${Math.min(.2, floor / 450)})`; c.fillRect(0, 0, W, H); }
+  if (th === 'train') { c.fillStyle = `rgba(0,0,0,${Math.min(.25, floor / 400)})`; c.fillRect(0, 0, W, H); }
   if (th === 'sky') { c.fillStyle = `rgba(35,50,90,${Math.min(.3, floor / 320)})`; c.fillRect(0, 0, W, H); }
   y = -(by % TILE); for (; y < H; y += TILE) c.drawImage(tl.wall, 0, y);
 }
@@ -900,7 +980,7 @@ function drawBg(c, th, by, floor) {
 /* ---------- 繪製：HUD ---------- */
 function txt(c, th, s, x, y, size, col, align, bold) {
   const T = TH[th]; c.font = `${bold ? 'bold ' : ''}${size}px ${T.font}`; c.textAlign = align || 'left'; c.textBaseline = 'middle';
-  if (th === 'retro') { c.lineWidth = 3; c.strokeStyle = '#000'; c.lineJoin = 'round'; c.strokeText(s, x, y); }
+  if (th === 'retro' || th === 'train') { c.lineWidth = 3; c.strokeStyle = '#000'; c.lineJoin = 'round'; c.strokeText(s, x, y); }
   else if (isSoft(th)) { c.fillStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 3; c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineJoin = 'round'; c.strokeText(s, x, y); }
   else { c.shadowColor = col; c.shadowBlur = 8; }
   c.fillStyle = col; c.fillText(s, x, y); c.shadowBlur = 0;
@@ -920,6 +1000,7 @@ function drawHUD(c, th) {
   // 暫停鍵
   const bx = W - 42, by = CEIL + 4;
   if (isSoft(th)) { c.fillStyle = 'rgba(255,255,255,.75)'; rr(c, bx, by, 32, 32, 10); c.fill(); c.fillStyle = TH[th].ink; }
+  else if (th === 'train') { c.fillStyle = '#2a3347'; c.fillRect(bx, by, 32, 32); c.strokeStyle = '#ffd400'; c.lineWidth = 2; c.strokeRect(bx + 1, by + 1, 30, 30); c.fillStyle = '#ffd400'; }
   else if (th === 'retro') { c.fillStyle = '#000'; c.fillRect(bx - 2, by - 2, 36, 36); c.fillStyle = '#3a2f5c'; c.fillRect(bx, by, 32, 32); c.fillStyle = '#f4f0e0'; }
   else { c.fillStyle = 'rgba(6,3,15,.7)'; c.fillRect(bx, by, 32, 32); c.strokeStyle = '#00f0ff'; c.lineWidth = 1.5; c.strokeRect(bx + .75, by + .75, 30.5, 30.5); c.fillStyle = '#00f0ff'; }
   c.fillRect(bx + 10, by + 8, 4, 16); c.fillRect(bx + 18, by + 8, 4, 16);
@@ -943,9 +1024,10 @@ function drawBanner(c, th) {
   const y = H * .3 + (1 - k) * -20;
   c.globalAlpha = k;
   if (isSoft(th)) { c.fillStyle = 'rgba(255,255,255,.9)'; rr(c, 24, y - 34, W - 48, 74, 16); c.fill(); }
+  else if (th === 'train') { c.fillStyle = 'rgba(15,20,32,.92)'; c.fillRect(24, y - 34, W - 48, 74); c.fillStyle = '#ffd400'; c.fillRect(24, y - 34, W - 48, 4); c.fillRect(24, y + 36, W - 48, 4); }
   else if (th === 'retro') { c.fillStyle = '#000'; c.fillRect(20, y - 38, W - 40, 82); c.fillStyle = '#2a2548'; c.fillRect(24, y - 34, W - 48, 74); }
   else { c.fillStyle = 'rgba(6,3,15,.82)'; c.fillRect(24, y - 34, W - 48, 74); c.strokeStyle = '#ff2a6d'; c.lineWidth = 1.5; c.strokeRect(24.5, y - 33.5, W - 49, 73); }
-  txt(c, th, `${ZONES[b.z] === 0 ? '' : '第 ' + (b.z + 1) + ' 區　'}${ZNAME[th][b.z]}`, W / 2, y - 8, th === 'cyber' ? 20 : 22, th === 'sky' ? '#ff7a1a' : th === 'modern' ? '#ff5d73' : '#ffd23f', 'center', true);
+  txt(c, th, `${ZONES[b.z] === 0 ? '' : '第 ' + (b.z + 1) + ' 區　'}${ZNAME[th][b.z]}`, W / 2, y - 8, th === 'cyber' ? 20 : 22, th === 'sky' ? '#ff7a1a' : th === 'train' ? '#ffd400' : th === 'modern' ? '#ff5d73' : '#ffd23f', 'center', true);
   txt(c, th, zsub(th, b.z), W / 2, y + 22, 13, T.ink, 'center', false);
   c.globalAlpha = 1;
 }
@@ -983,7 +1065,7 @@ function render() {
   const alive = !g.dead;
   const blink = pl.inv > 0 && Math.floor(t * 20) % 2 === 0;
   if (alive || Math.floor(t * 14) % 2 === 0) drawPlayer(c, th, pl.x, pl.y, pl.face, pl.anim, !pl.on, t, blink ? .35 : 1);
-  for (const q of g.planes) if (q.st === 'fly') drawPlane(c, q, t);
+  for (const q of g.planes) if (q.st === 'fly') (q.kind === 'train' ? drawTrain : drawPlane)(c, q, t);
   if (g.revK > .05 && alive) { c.globalAlpha = g.revK * .8; c.strokeStyle = '#b967ff'; c.lineWidth = 2; c.beginPath(); c.arc(pl.x + PW / 2, pl.y + PH / 2, 22 + Math.sin(t * 10) * 2, 0, 7); c.stroke(); c.globalAlpha = 1; }
   for (const p of g.parts) { c.globalAlpha = clamp(p.l / p.ml, 0, 1); c.fillStyle = p.c; if (isSoft(th)) { c.beginPath(); c.arc(p.x, p.y, p.s / 2 + .5, 0, 7); c.fill(); } else c.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s); }
   c.globalAlpha = 1;
@@ -1038,7 +1120,7 @@ function resumeGame() {
 function toMenu() {
   state = 'menu'; G = null; stopMusic(); show(el.pause, false); show(el.over, false); show(el.menu, true); refreshMenu(); renderPreviews();
 }
-const CAUSE = { plane: '被飛機撞到', ceil: '被天花板的尖刺刺中', spike: '踩到尖刺階梯', rock: '被落石砸中', fall: '掉出畫面底部' };
+const CAUSE = { train: '被火車撞到', plane: '被飛機撞到', ceil: '被天花板的尖刺刺中', spike: '踩到尖刺階梯', rock: '被落石砸中', fall: '掉出畫面底部' };
 function gameOver() {
   state = 'over'; const g = G, th = S.theme;
   g.rec = g.floor > S.best[th];
@@ -1085,6 +1167,7 @@ function renderPreviews() {
     drawPlat(c, th, mk('normal', 22, 32, 56), 0);
     drawPlayer(c, th, 40, 32 - PH, 1, 0, false, 0, 1);
     if (th === 'sky') drawPlane(c, { x: 96, y: 14, dir: -1, kind: 'prop', s: .7 }, 0);
+    if (th === 'train') drawTrain(c, { x: 84, y: 14, dir: -1, cars: 2, s: .55 }, 0);
     // 兩側牆
     c.save(); c.scale(120 / W, 120 / W); c.drawImage(tiles[th].wall, 0, 0); c.restore();
   });
