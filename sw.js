@@ -1,6 +1,6 @@
 // 離線快取：第一次載入後，所有檔案都存在手機裡，沒網路也能玩。
 // 更新遊戲時，把 VERSION 加 1，舊快取會在啟動時清掉。
-const VERSION = 'v5';
+const VERSION = 'v6';
 const CACHE = 'down-the-stairs-' + VERSION;
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 
