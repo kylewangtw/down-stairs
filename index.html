@@ -54,6 +54,11 @@ body[data-theme="dino"]{
   --panel:#18381f; --edge:#a3e635; --rad:8px; --shadow:0 8px 24px rgba(0,0,0,.5);
   --font:"Google Sans",Roboto,system-ui,"Noto Sans TC",sans-serif; --hw:800; --ls:0;
 }
+body[data-theme="chaos"]{
+  --bg:#1a0b22; --fg:#fff1e6; --fg2:#d9a7a0; --ac:#ff4d4d; --ac-ink:#1a0b22;
+  --panel:#2c1236; --edge:#ff4d4d; --rad:8px; --shadow:0 8px 24px rgba(0,0,0,.55);
+  --font:"Google Sans",Roboto,system-ui,"Noto Sans TC",sans-serif; --hw:900; --ls:0;
+}
 body[data-theme="cyber"]{
   --bg:#06030f; --fg:#e8fbff; --fg2:#7a7fb0; --ac:#00f0ff; --ac-ink:#06030f;
   --panel:#0d0720; --edge:#ff2a6d; --rad:2px; --shadow:0 0 18px rgba(255,42,109,.45);
@@ -79,10 +84,10 @@ body[data-theme="shink"] .ov{background:rgba(255,233,236,.4)}
 body[data-theme="shink"] .ov.dim{background:rgba(42,26,46,.55)}
 body[data-theme="shink"] .big.alt{border:2px solid var(--fg2)}
 body[data-theme="shink"] h1{color:var(--ac);text-shadow:2px 2px 0 rgba(0,0,0,.12)}
-.themes .tcard:nth-child(7),.themes .tcard:nth-child(8){grid-column:span 3}
-.themes .tcard:nth-child(9){grid-column:span 6;flex-direction:row;align-items:center;gap:10px;padding:5px 12px 5px 5px}
-.themes .tcard:nth-child(9) canvas{width:44%}
-.themes .tcard:nth-child(9) span{flex:1;text-align:center;font-size:16px;white-space:normal}
+.themes .tcard:nth-child(n+7){grid-column:span 3}
+.themes .tcard:nth-child(10){grid-column:span 6;flex-direction:row;align-items:center;gap:10px;padding:5px 12px 5px 5px}
+.themes .tcard:nth-child(10) canvas{width:44%}
+.themes .tcard:nth-child(10) span{flex:1;text-align:center;font-size:16px;white-space:normal}
 body[data-theme="sky"] .big.alt{border:2px solid var(--fg2)}
 .card{margin:auto;width:min(100%,380px);background:var(--panel);border:3px solid var(--edge);border-radius:var(--rad);
   box-shadow:var(--shadow);padding:18px 16px 16px;display:flex;flex-direction:column;gap:14px}
@@ -150,6 +155,7 @@ ul.help{margin:0;padding-left:18px;font-size:13px;line-height:1.6;color:var(--fg
         <button class="tcard" data-theme="shink" aria-pressed="false"><canvas width="144" height="96"></canvas><span>新幹線大爆破</span></button>
         <button class="tcard" data-theme="bombtrain" aria-pressed="false"><canvas width="144" height="96"></canvas><span>炸彈列車</span></button>
         <button class="tcard" data-theme="dino" aria-pressed="false"><canvas width="144" height="96"></canvas><span>侏儸紀</span></button>
+        <button class="tcard" data-theme="chaos" aria-pressed="false"><canvas width="144" height="96"></canvas><span>終極大混戰</span></button>
       </div>
     </div>
     <div class="sec">
@@ -169,7 +175,7 @@ ul.help{margin:0;padding-left:18px;font-size:13px;line-height:1.6;color:var(--fg
     <div class="best" id="bestRow"></div>
     <ul class="help">
       <li>按住畫面左半或右半邊移動，踩上新的階梯回 1 格血。</li>
-      <li>尖刺階梯與天花板各扣 4 格血，掉出畫面底部就結束。飛機、火車、大亂鬥、新幹線大爆破、炸彈列車風格還會有交通工具從側邊衝過來，侏儸紀風格則是恐龍。</li>
+      <li>尖刺階梯與天花板各扣 4 格血，掉出畫面底部就結束。飛機、火車、大亂鬥、新幹線大爆破、炸彈列車風格還會有交通工具從側邊衝過來，侏儸紀風格是恐龍，終極大混戰是全部一起來。</li>
       <li>越往下越難：翻板、移動階梯、強風、落石、停電、操作反轉。</li>
     </ul>
   </div>
@@ -221,6 +227,7 @@ const ZONES = [0, 12, 25, 40, 55, 70, 90];
 const ZNAME = {
   retro:  ['地下室', '鐵釘走廊', '翻板迴廊', '搖晃地板', '落石礦坑', '停電深淵', '崩壞之底'],
   modern: ['入門區', '尖刺區', '翻板區', '滑動區', '崩塌區', '暗區', '極限區'],
+  chaos: ['混亂入口', '車流地帶', '鐵道交會', '恐龍出沒', '炸彈雨', '全面失控', '世界盡頭'],
   dino: ['入口大門', '叢林小徑', '迅猛龍巢', '火山山谷', '翼龍懸崖', '暴風雨夜', '暴龍領地'],
   bombtrain: ['礦坑入口', '舊鐵道', '岔路口', '深層礦脈', '炸藥庫', '停電隧道', '列車終點'],
   shink:  ['東京車站', '東海道線', '大阪城下', '名古屋隧道', '富士山麓', '夜間運行', '大爆破終點'],
@@ -243,20 +250,22 @@ const ZSUB_BOMBTRAIN = ['列車從兩側衝過來，尾端炸彈車會脫鉤爆�
   '板子會崩塌，列車越來越長', '停電，地面變得濕滑', '操作隨時會反轉，兩側同時來車'];
 const ZSUB_DINO = ['小心，迅猛龍會成群衝過來', '出現尖刺板與彈簧', '出現翻板，站太久會掉下去，暴龍登場', '板子開始滑動，山谷吹起強風',
   '翼龍從高空俯衝，板子會崩塌', '暴風雨，視線變暗', '操作隨時會反轉，兩側同時有恐龍'];
-const THNAME = { retro: '復古', modern: '現代', cyber: '賽博龐克', sky: '飛機', train: '火車', traffic: '大亂鬥', shink: '新幹線大爆破', bombtrain: '炸彈列車', dino: '侏儸紀' };
-const THEMES = ['retro', 'modern', 'cyber', 'sky', 'train', 'traffic', 'shink', 'bombtrain', 'dino'];
-const zsub = (th, z) => ({ sky: ZSUB_SKY, train: ZSUB_TRAIN, traffic: ZSUB_TRAFFIC, shink: ZSUB_SHINK, bombtrain: ZSUB_BOMBTRAIN, dino: ZSUB_DINO }[th] || ZSUB)[z];
-const hasVehicle = th => th === 'sky' || th === 'train' || th === 'traffic' || th === 'shink' || th === 'bombtrain' || th === 'dino';
-const ACC = { train: '#ffd400', traffic: '#ff7a1a', bombtrain: '#ffb020', dino: '#a3e635' };
+const ZSUB_CHAOS = ['所有東西都會衝過來，小心', '出現尖刺板與彈簧', '火車、暴龍與新幹線登場', '板子開始滑動，吹起強風',
+  '板子會崩塌，炸彈從天而降', '停電，地面變得濕滑', '操作隨時會反轉，什麼都可能同時出現'];
+const THNAME = { retro: '復古', modern: '現代', cyber: '賽博龐克', sky: '飛機', train: '火車', traffic: '大亂鬥', shink: '新幹線大爆破', bombtrain: '炸彈列車', dino: '侏儸紀', chaos: '終極大混戰' };
+const THEMES = ['retro', 'modern', 'cyber', 'sky', 'train', 'traffic', 'shink', 'bombtrain', 'dino', 'chaos'];
+const zsub = (th, z) => ({ sky: ZSUB_SKY, train: ZSUB_TRAIN, traffic: ZSUB_TRAFFIC, shink: ZSUB_SHINK, bombtrain: ZSUB_BOMBTRAIN, dino: ZSUB_DINO, chaos: ZSUB_CHAOS }[th] || ZSUB)[z];
+const hasVehicle = th => th === 'sky' || th === 'train' || th === 'traffic' || th === 'shink' || th === 'bombtrain' || th === 'dino' || th === 'chaos';
+const ACC = { train: '#ffd400', traffic: '#ff7a1a', bombtrain: '#ffb020', dino: '#a3e635', chaos: '#ff4d4d' };
 const isSoft = th => th === 'modern' || th === 'sky' || th === 'shink';
 const zoneOf = f => { let z = 0; for (let i = 0; i < ZONES.length; i++) if (f >= ZONES[i]) z = i; return z; };
 
 /* ---------- 存檔 ---------- */
-let S = { theme: 'retro', ctrl: 'zone', sfx: true, music: true, vib: true, best: { retro: 0, modern: 0, cyber: 0, sky: 0, train: 0, traffic: 0, shink: 0, bombtrain: 0, dino: 0 } };
+let S = { theme: 'retro', ctrl: 'zone', sfx: true, music: true, vib: true, best: { retro: 0, modern: 0, cyber: 0, sky: 0, train: 0, traffic: 0, shink: 0, bombtrain: 0, dino: 0, chaos: 0 } };
 try {
   const raw = JSON.parse(localStorage.getItem('xlt1') || '{}');
   Object.assign(S, raw);
-  S.best = Object.assign({ retro: 0, modern: 0, cyber: 0, sky: 0, train: 0, traffic: 0, shink: 0, bombtrain: 0, dino: 0 }, raw.best || {});
+  S.best = Object.assign({ retro: 0, modern: 0, cyber: 0, sky: 0, train: 0, traffic: 0, shink: 0, bombtrain: 0, dino: 0, chaos: 0 }, raw.best || {});
   if (!THEMES.includes(S.theme)) S.theme = 'retro';
 } catch (e) {}
 const save = () => { try { localStorage.setItem('xlt1', JSON.stringify(S)); } catch (e) {} };
@@ -272,6 +281,9 @@ const TH = {
   sky: { font: '"Google Sans",Roboto,system-ui,"Noto Sans TC",sans-serif', bg: '#7fc1ff', ink: '#0b2a55', ink2: '#46698f',
     hp: '#ff5d73', hpOff: '#a9c9e8', spk: '#ff4d6d', danger: '#ff4d6d', r: 6,
     plat: { normal: '#ffffff', spike: '#8a97ad', conv: '#ffd166', spring: '#7ae582', fake: '#ffb3d1', move: '#c3b1ff', crumble: '#cdbfae', ice: '#a6efff' } },
+  chaos: { font: '"Google Sans",Roboto,system-ui,"Noto Sans TC",sans-serif', bg: '#1a0b22', ink: '#fff1e6', ink2: '#d9a7a0',
+    hp: '#ff4d4d', hpOff: '#4a2440', spk: '#e5e7eb', danger: '#ff4d4d', r: 3,
+    plat: { normal: '#6b7280', spike: '#4b4f5a', conv: '#0ea5a4', spring: '#84cc16', fake: '#8b8f9c', move: '#a78bfa', crumble: '#9a6a4a', ice: '#b9e6ff' } },
   dino: { font: '"Google Sans",Roboto,system-ui,"Noto Sans TC",sans-serif', bg: '#10261a', ink: '#eaf7d8', ink2: '#9cc48a',
     hp: '#ff6b4d', hpOff: '#264a2c', spk: '#e8e2c8', danger: '#ff6b4d', r: 4,
     plat: { normal: '#8a7a52', spike: '#5b5a4a', conv: '#5f7a4a', spring: '#c0e040', fake: '#a89466', move: '#6fa8b8', crumble: '#7a6a55', ice: '#b9e6ff' } },
@@ -322,7 +334,7 @@ function noise(d, vol) {
   s.buffer = noiseBuf; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
   s.connect(g); g.connect(sfxG); s.start(t); s.stop(t + d + .02);
 }
-const WAVE = { retro: 'square', modern: 'triangle', cyber: 'sawtooth', sky: 'sine', train: 'triangle', traffic: 'square', shink: 'sawtooth', bombtrain: 'triangle', dino: 'triangle' };
+const WAVE = { retro: 'square', modern: 'triangle', cyber: 'sawtooth', sky: 'sine', train: 'triangle', traffic: 'square', shink: 'sawtooth', bombtrain: 'triangle', dino: 'triangle', chaos: 'sawtooth' };
 function sfx(n) {
   const w = WAVE[S.theme];
   switch (n) {
@@ -351,6 +363,7 @@ function sfx(n) {
 const SONG = {
   retro:  { bpm: 142, base: 110,  wave: 'square',   bass: [0, 0, 0, 0, 5, 5, 3, 3], arp: [0, 3, 7, 12, 7, 3] },
   modern: { bpm: 104, base: 98,   wave: 'triangle', bass: [0, 0, -4, -4, -2, -2, -5, -5], arp: [0, 4, 7, 11, 7, 4] },
+  chaos: { bpm: 150, base: 82.4, wave: 'sawtooth', bass: [0, 0, 3, 3, 5, 5, 3, 3], arp: [0, 3, 7, 12, 7, 3] },
   dino: { bpm: 104, base: 73.4, wave: 'triangle', bass: [0, 0, 0, 0, 3, 3, -2, -2], arp: [0, 3, 7, 10, 7, 3] },
   bombtrain: { bpm: 118, base: 87.3, wave: 'triangle', bass: [0, 0, 0, 0, -2, -2, 3, 3], arp: [0, 3, 7, 3, 0, 7] },
   shink: { bpm: 144, base: 98, wave: 'square', bass: [0, 0, 0, 0, 3, 3, 5, 5], arp: [0, 2, 7, 9, 12, 9] },
@@ -450,6 +463,23 @@ function makeTiles() {
       for (const x0 of [0, W - WALL]) { c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(x0, 0, WALL, TILE);
         c.fillStyle = 'rgba(255,255,255,.95)'; for (let y = 0; y < TILE; y += 32) { c.beginPath(); c.arc(x0 + WALL / 2, y + 16, 6, 0, 7); c.fill(); }
         c.fillStyle = 'rgba(30,80,160,.3)'; c.fillRect(x0 ? x0 : WALL - 1, 0, 1, TILE); }
+    })
+  };
+  tiles.chaos = {
+    bg: mkCanvas(W, TILE, c => {
+      for (let i = 0; i < 30; i++) { c.fillStyle = sr() < .5 ? 'rgba(255,90,60,.07)' : 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(sr() * W, sr() * TILE, 8 + sr() * 20, 4 + sr() * 9, sr() * 3, 0, 7); c.fill(); }
+      for (let y = 20; y < TILE; y += 120) {
+        c.fillStyle = 'rgba(20,6,30,.7)'; for (let x = 40; x < 330; x += 42) c.fillRect(x, y + 70 - (x * 7 % 40), 28, 90);
+        c.strokeStyle = 'rgba(255,120,40,.5)'; c.lineWidth = 2; c.beginPath(); let xx = 70 + (y % 90); c.moveTo(xx, y); for (let k = 1; k < 7; k++) { xx += (k % 2 ? 1 : -1) * (10 + (k * 13 % 17)); c.lineTo(xx, y + k * 16); } c.stroke();
+        const g = c.createRadialGradient(180, y + 50, 4, 180, y + 50, 100); g.addColorStop(0, 'rgba(255,90,50,.12)'); g.addColorStop(1, 'rgba(255,90,50,0)'); c.fillStyle = g; c.fillRect(60, y - 40, 240, 180);
+      }
+      for (let i = 0; i < 26; i++) { c.fillStyle = `rgba(255,${150 + sr() * 80 | 0},60,${.3 + sr() * .5})`; c.fillRect(sr() * W, sr() * TILE, 2, 2); }
+    }),
+    wall: mkCanvas(W, TILE, c => {
+      for (const x0 of [0, W - WALL]) { c.fillStyle = '#1b0d1f'; c.fillRect(x0, 0, WALL, TILE);
+        for (let i = 0; i < 16; i++) { c.fillStyle = sr() < .5 ? '#3a1d3d' : '#0e0512'; c.fillRect(x0 + sr() * 5, sr() * TILE, 2 + sr() * 3, 4 + sr() * 9); }
+        for (let i = 0; i < 6; i++) { c.fillStyle = '#ff7a1a'; c.fillRect(x0 + (x0 ? 0 : WALL - 2), sr() * TILE, 2, 8 + sr() * 14); }
+        c.fillStyle = 'rgba(0,0,0,.4)'; c.fillRect(x0 ? x0 : WALL - 2, 0, 2, TILE); }
     })
   };
   tiles.dino = {
@@ -738,6 +768,19 @@ function pickKind(f) {
   let r = Math.random() * tot; for (const a of o) { r -= a[1]; if (r <= 0) return a[0]; }
   return 'car';
 }
+function pickChaos(f) {
+  const o = [['car', 26], ['moto', 22], ['raptor', 22]];
+  if (f >= 10) o.push(['prop', 14]);
+  if (f >= 12) o.push(['train', 14]);
+  if (f >= 18) o.push(['trex', 14]);
+  if (f >= 20) o.push(['btrain', 14]);
+  if (f >= 22) o.push(['ptero', 12]);
+  if (f >= 25) o.push(['shink', 12]);
+  if (f >= 30) o.push(['jet', 12]);
+  let tot = 0; o.forEach(a => tot += a[1]);
+  let r = Math.random() * tot; for (const a of o) { r -= a[1]; if (r <= 0) return a[0]; }
+  return 'car';
+}
 function pickDino(f) {
   const o = [['raptor', 55]]; if (f >= 15) o.push(['trex', 26]); if (f >= 30) o.push(['ptero', 22]);
   let tot = 0; o.forEach(a => tot += a[1]);
@@ -746,9 +789,9 @@ function pickDino(f) {
 }
 function spawnPlane(mode) {
   const g = G, pl = g.pl, f = g.floor, th = S.theme;
-  let kind = th === 'dino' ? pickDino(f) : th === 'bombtrain' ? 'btrain' : th === 'shink' ? 'shink' : th === 'train' ? 'train' : th === 'sky' ? (f >= 35 && Math.random() < Math.min(.8, .3 + (f - 35) * .01) ? 'jet' : 'prop') : pickKind(f);
+  let kind = th === 'chaos' ? pickChaos(f) : th === 'dino' ? pickDino(f) : th === 'bombtrain' ? 'btrain' : th === 'shink' ? 'shink' : th === 'train' ? 'train' : th === 'sky' ? (f >= 35 && Math.random() < Math.min(.8, .3 + (f - 35) * .01) ? 'jet' : 'prop') : pickKind(f);
   if (mode === 'follow') kind = th === 'dino' ? 'raptor' : 'moto';
-  const cars = th === 'shink' ? Math.min(6, 4 + Math.floor(f / 50)) : th === 'bombtrain' ? Math.min(6, 4 + Math.floor(f / 45)) : Math.min(5, 3 + Math.floor(f / 40));
+  const cars = kind === 'shink' ? Math.min(6, 4 + Math.floor(f / 50)) : kind === 'btrain' ? Math.min(6, 4 + Math.floor(f / 45)) : Math.min(5, 3 + Math.floor(f / 40));
   const speed = { raptor: 470 + Math.min(f, 80), trex: Math.min(330, 230 + f * .8), ptero: 400, btrain: Math.min(380, 280 + f * 1.3), shink: Math.min(900, 650 + f * 2.5), prop: 250 + Math.min(f, 60), jet: 420, train: Math.min(430, 300 + f * 1.8), car: 320 + Math.min(f, 60) * 1.5, moto: 500 }[kind];
   const warn = { raptor: .8, trex: 1.4, ptero: 1.0, btrain: 1.5, shink: .95, prop: 1.1, jet: .9, train: 1.3, car: .95, moto: .7 }[kind];
   const hw = { raptor: 18, trex: 44, ptero: 28, btrain: cars * 21, shink: cars * 21 + 6, prop: 22, jet: 26, train: cars * 21, car: 22, moto: 14 }[kind];
@@ -821,14 +864,14 @@ function update(dt) {
   if (hasVehicle(S.theme) && f >= 6) {
     g.planeT -= dt;
     if (g.planeT <= 0) {
-      const th = S.theme, base = th === 'dino' ? [2.6, 4.6] : th === 'bombtrain' ? [3.2, 5.4] : th === 'train' ? [3, 6] : th === 'traffic' ? [2.4, 4] : th === 'shink' ? [2.4, 4.2] : [3.4, 5.2];
-      g.planeT = Math.max(th === 'dino' ? 1.6 : th === 'bombtrain' ? 2.6 : th === 'train' ? 2.2 : th === 'traffic' ? 1.2 : th === 'shink' ? 1.5 : 1.5, rnd(base[0], base[1]) - f * .02);
-      if (th === 'shink' && f >= 10 && Math.random() < .5) {
+      const th = S.theme, base = th === 'chaos' ? [1.7, 3.2] : th === 'dino' ? [2.6, 4.6] : th === 'bombtrain' ? [3.2, 5.4] : th === 'train' ? [3, 6] : th === 'traffic' ? [2.4, 4] : th === 'shink' ? [2.4, 4.2] : [3.4, 5.2];
+      g.planeT = Math.max(th === 'chaos' ? 1.1 : th === 'dino' ? 1.6 : th === 'bombtrain' ? 2.6 : th === 'train' ? 2.2 : th === 'traffic' ? 1.2 : th === 'shink' ? 1.5 : 1.5, rnd(base[0], base[1]) - f * .02);
+      if ((th === 'shink' && f >= 10 && Math.random() < .5) || (th === 'chaos' && f >= 15 && Math.random() < .2)) {
         spawnBomb();
         if (f >= 40 && Math.random() < .5) { setTimeout(() => { if (G && state === 'play') spawnBomb(); }, 380); if (f >= 70) setTimeout(() => { if (G && state === 'play') spawnBomb(); }, 760); }
       } else {
         spawnPlane();
-        if (f >= 60 && Math.random() < (th === 'train' || th === 'bombtrain' ? .35 : .45)) setTimeout(() => { if (G && state === 'play') spawnPlane('opp'); }, 450);
+        if (f >= 60 && Math.random() < (th === 'train' || th === 'bombtrain' ? .35 : .5)) setTimeout(() => { if (G && state === 'play') spawnPlane('opp'); }, 450);
       }
     }
   }
@@ -966,6 +1009,12 @@ function body(c, th, x, y, w, h, col) {
     c.fillStyle = col; c.fillRect(x, y, w, h);
     c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(x, y, w, 3);
     c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(x, y + h - 3, w, 3);
+  } else if (th === 'chaos') {
+    c.fillStyle = 'rgba(0,0,0,.45)'; rr(c, x + 1, y + 4, w, h, 3); c.fill();
+    c.fillStyle = col; rr(c, x, y, w, h, 3); c.fill();
+    c.fillStyle = '#1a1a22'; c.fillRect(x, y, w, 4);
+    c.fillStyle = '#ffd400'; for (let xx = x - 4; xx < x + w; xx += 12) { c.beginPath(); c.moveTo(xx, y + 4); c.lineTo(xx + 6, y); c.lineTo(xx + 12, y); c.lineTo(xx + 6, y + 4); c.closePath(); c.save(); c.beginPath(); c.rect(x, y, w, 4); c.clip(); c.fill(); c.restore(); }
+    c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(x, y + h - 3, w, 3);
   } else if (th === 'dino') {
     c.fillStyle = 'rgba(0,0,0,.4)'; rr(c, x + 1, y + 4, w, h, 4); c.fill();
     c.fillStyle = col; rr(c, x, y, w, h, 4); c.fill();
@@ -1074,6 +1123,16 @@ function drawPlayer(c, th, x, y, face, anim, air, t, alpha) {
   if (th === 'retro') {
     const fr = air ? 'air' : (Math.abs(anim) < .01 ? 'stand' : (Math.floor(anim) % 2 ? 'walkA' : 'walkB'));
     c.imageSmoothingEnabled = false; c.translate(x + PW / 2, y); c.scale(face, 1); c.drawImage(SPR[fr], -PW / 2, 0);
+  } else if (th === 'chaos') {
+    const ls = air ? 4 : Math.sin(anim * 3) * 3, cx = x + PW / 2;
+    c.fillStyle = '#222'; rr(c, cx - 6 + ls * face, y + 21, 5, 5, 2); c.fill(); rr(c, cx + 1 - ls * face, y + 21, 5, 5, 2); c.fill();
+    c.fillStyle = '#ff4d4d'; rr(c, x + 2, y + 12, 16, 11, 4); c.fill();
+    c.fillStyle = '#fff'; c.fillRect(x + 2, y + 17, 16, 2);
+    c.fillStyle = '#ffd9bd'; c.beginPath(); c.arc(cx, y + 9, 7.5, 0, 7); c.fill();
+    c.fillStyle = '#ff4d4d'; c.beginPath(); c.arc(cx, y + 6, 8.5, Math.PI, 0); c.fill(); c.fillRect(cx + face * 2, y + 5, face * 8, 2.5);
+    c.fillStyle = '#7dd3fc'; rr(c, cx - 7, y + 7, 14, 4, 2); c.fill(); c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(cx - 7, y + 8.5, 14, 1);
+    c.fillStyle = '#16302b'; c.beginPath(); c.arc(cx + face * 2, y + 13, 1.1, 0, 7); c.arc(cx + face * 5, y + 13, 1.1, 0, 7); c.fill();
+    if (air) { c.strokeStyle = '#ffd9bd'; c.lineWidth = 2.5; c.lineCap = 'round'; c.beginPath(); c.moveTo(x + 2, y + 15); c.lineTo(x - 2, y + 8); c.moveTo(x + 18, y + 15); c.lineTo(x + 22, y + 8); c.stroke(); }
   } else if (th === 'dino') {
     const ls = air ? 4 : Math.sin(anim * 3) * 3, cx = x + PW / 2;
     c.fillStyle = '#5b4429'; rr(c, cx - 6 + ls * face, y + 21, 5, 5, 2); c.fill(); rr(c, cx + 1 - ls * face, y + 21, 5, 5, 2); c.fill();
@@ -1178,6 +1237,7 @@ function drawCeiling(c, th) {
   const T = TH[th];
   if (th === 'retro') { c.fillStyle = '#2a2548'; c.fillRect(0, 0, W, CEIL - 10); c.fillStyle = '#000'; c.fillRect(0, CEIL - 11, W, 2); }
   else if (th === 'modern') { c.fillStyle = '#2b3a42'; c.fillRect(0, 0, W, CEIL - 10); }
+  else if (th === 'chaos') { c.fillStyle = '#12061a'; c.fillRect(0, 0, W, CEIL - 10); c.fillStyle = '#ff7a1a'; for (let x = 0; x < W; x += 20) { c.beginPath(); c.moveTo(x, CEIL - 10); c.lineTo(x + 10, CEIL - 1); c.lineTo(x + 20, CEIL - 10); c.fill(); } }
   else if (th === 'dino') { c.fillStyle = '#0d2a12'; c.fillRect(0, 0, W, CEIL - 10); c.fillStyle = '#1f5a28'; for (let x = 0; x < W; x += 26) { c.beginPath(); c.ellipse(x + 8, CEIL - 10, 15, 11, 0, 0, Math.PI); c.fill(); } }
   else if (th === 'bombtrain') { c.fillStyle = '#1c120c'; c.fillRect(0, 0, W, CEIL - 10); c.fillStyle = '#3a2a20'; for (let x = 0; x < W; x += 37) { c.beginPath(); c.arc(x, CEIL - 10, 10, 0, Math.PI); c.fill(); } }
   else if (th === 'shink') { c.fillStyle = '#2a1a2e'; c.fillRect(0, 0, W, CEIL - 10); c.fillStyle = '#d62828'; c.fillRect(0, CEIL - 13, W, 3); c.fillStyle = '#f2c14e'; c.fillRect(0, CEIL - 14, W, 1); }
@@ -1196,6 +1256,7 @@ function drawCeiling(c, th) {
 /* ---------- 繪製：背景 ---------- */
 function bgFill(c, th, h) {
   if (th === 'modern') { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#d5eeea'); gr.addColorStop(1, '#f4fbf9'); return gr; }
+  if (th === 'chaos') { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#150a24'); gr.addColorStop(1, '#5a1d3c'); return gr; }
   if (th === 'dino') { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0e2a1c'); gr.addColorStop(1, '#2e5a30'); return gr; }
   if (th === 'bombtrain') { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#1c110b'); gr.addColorStop(1, '#4a3122'); return gr; }
   if (th === 'shink') { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#ffc6d3'); gr.addColorStop(1, '#fff1df'); return gr; }
@@ -1459,6 +1520,7 @@ function drawBg(c, th, by, floor) {
   let y = -((by * .4) % TILE); for (; y < H; y += TILE) c.drawImage(tl.bg, 0, y);
   if (th === 'modern') { c.fillStyle = `rgba(15,45,55,${Math.min(.2, floor / 450)})`; c.fillRect(0, 0, W, H); }
   if (th === 'train') { c.fillStyle = `rgba(0,0,0,${Math.min(.25, floor / 400)})`; c.fillRect(0, 0, W, H); }
+  if (th === 'chaos') { c.fillStyle = `rgba(30,0,10,${Math.min(.3, floor / 330)})`; c.fillRect(0, 0, W, H); }
   if (th === 'dino') { c.fillStyle = `rgba(0,18,6,${Math.min(.32, floor / 330)})`; c.fillRect(0, 0, W, H); }
   if (th === 'bombtrain') { c.fillStyle = `rgba(0,0,0,${Math.min(.3, floor / 350)})`; c.fillRect(0, 0, W, H); }
   if (th === 'shink') { c.fillStyle = `rgba(120,20,40,${Math.min(.22, floor / 400)})`; c.fillRect(0, 0, W, H); }
@@ -1470,7 +1532,7 @@ function drawBg(c, th, by, floor) {
 /* ---------- 繪製：HUD ---------- */
 function txt(c, th, s, x, y, size, col, align, bold) {
   const T = TH[th]; c.font = `${bold ? 'bold ' : ''}${size}px ${T.font}`; c.textAlign = align || 'left'; c.textBaseline = 'middle';
-  if (th === 'retro' || th === 'train' || th === 'traffic' || th === 'bombtrain' || th === 'dino') { c.lineWidth = 3; c.strokeStyle = '#000'; c.lineJoin = 'round'; c.strokeText(s, x, y); }
+  if (th === 'retro' || th === 'train' || th === 'traffic' || th === 'bombtrain' || th === 'dino' || th === 'chaos') { c.lineWidth = 3; c.strokeStyle = '#000'; c.lineJoin = 'round'; c.strokeText(s, x, y); }
   else if (isSoft(th)) { c.fillStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 3; c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineJoin = 'round'; c.strokeText(s, x, y); }
   else { c.shadowColor = col; c.shadowBlur = 8; }
   c.fillStyle = col; c.fillText(s, x, y); c.shadowBlur = 0;
@@ -1490,7 +1552,7 @@ function drawHUD(c, th) {
   // 暫停鍵
   const bx = W - 42, by = CEIL + 4;
   if (isSoft(th)) { c.fillStyle = 'rgba(255,255,255,.75)'; rr(c, bx, by, 32, 32, 10); c.fill(); c.fillStyle = TH[th].ink; }
-  else if (ACC[th]) { c.fillStyle = { train: '#2a3347', traffic: '#3d2870', bombtrain: '#3a2519', dino: '#18381f' }[th]; c.fillRect(bx, by, 32, 32); c.strokeStyle = ACC[th]; c.lineWidth = 2; c.strokeRect(bx + 1, by + 1, 30, 30); c.fillStyle = ACC[th]; }
+  else if (ACC[th]) { c.fillStyle = { train: '#2a3347', traffic: '#3d2870', bombtrain: '#3a2519', dino: '#18381f', chaos: '#2c1236' }[th]; c.fillRect(bx, by, 32, 32); c.strokeStyle = ACC[th]; c.lineWidth = 2; c.strokeRect(bx + 1, by + 1, 30, 30); c.fillStyle = ACC[th]; }
   else if (th === 'retro') { c.fillStyle = '#000'; c.fillRect(bx - 2, by - 2, 36, 36); c.fillStyle = '#3a2f5c'; c.fillRect(bx, by, 32, 32); c.fillStyle = '#f4f0e0'; }
   else { c.fillStyle = 'rgba(6,3,15,.7)'; c.fillRect(bx, by, 32, 32); c.strokeStyle = '#00f0ff'; c.lineWidth = 1.5; c.strokeRect(bx + .75, by + .75, 30.5, 30.5); c.fillStyle = '#00f0ff'; }
   c.fillRect(bx + 10, by + 8, 4, 16); c.fillRect(bx + 18, by + 8, 4, 16);
@@ -1514,7 +1576,7 @@ function drawBanner(c, th) {
   const y = H * .3 + (1 - k) * -20;
   c.globalAlpha = k;
   if (isSoft(th)) { c.fillStyle = 'rgba(255,255,255,.9)'; rr(c, 24, y - 34, W - 48, 74, 16); c.fill(); }
-  else if (ACC[th]) { c.fillStyle = { train: 'rgba(15,20,32,.92)', traffic: 'rgba(36,21,64,.92)', bombtrain: 'rgba(40,24,14,.93)', dino: 'rgba(12,34,18,.93)' }[th]; c.fillRect(24, y - 34, W - 48, 74); c.fillStyle = ACC[th]; c.fillRect(24, y - 34, W - 48, 4); c.fillRect(24, y + 36, W - 48, 4); }
+  else if (ACC[th]) { c.fillStyle = { train: 'rgba(15,20,32,.92)', traffic: 'rgba(36,21,64,.92)', bombtrain: 'rgba(40,24,14,.93)', dino: 'rgba(12,34,18,.93)', chaos: 'rgba(30,10,40,.93)' }[th]; c.fillRect(24, y - 34, W - 48, 74); c.fillStyle = ACC[th]; c.fillRect(24, y - 34, W - 48, 4); c.fillRect(24, y + 36, W - 48, 4); }
   else if (th === 'retro') { c.fillStyle = '#000'; c.fillRect(20, y - 38, W - 40, 82); c.fillStyle = '#2a2548'; c.fillRect(24, y - 34, W - 48, 74); }
   else { c.fillStyle = 'rgba(6,3,15,.82)'; c.fillRect(24, y - 34, W - 48, 74); c.strokeStyle = '#ff2a6d'; c.lineWidth = 1.5; c.strokeRect(24.5, y - 33.5, W - 49, 73); }
   txt(c, th, `${ZONES[b.z] === 0 ? '' : '第 ' + (b.z + 1) + ' 區　'}${ZNAME[th][b.z]}`, W / 2, y - 8, th === 'cyber' ? 20 : 22, th === 'sky' ? '#ff7a1a' : th === 'shink' ? '#e60012' : ACC[th] || (th === 'modern' ? '#ff5d73' : '#ffd23f'), 'center', true);
@@ -1659,6 +1721,7 @@ function renderPreviews() {
     drawPlayer(c, th, 40, 32 - PH, 1, 0, false, 0, 1);
     if (th === 'sky') drawPlane(c, { x: 96, y: 14, dir: -1, kind: 'prop', s: .7 }, 0);
     if (th === 'train') drawTrain(c, { x: 84, y: 14, dir: -1, cars: 2, s: .55 }, 0);
+    if (th === 'chaos') { drawPlane(c, { x: 40, y: 10, dir: 1, kind: 'jet', s: .55 }, 0); drawTrain(c, { x: 92, y: 14, dir: -1, cars: 2, s: .45 }, 0); drawDino(c, { x: 28, y: 68, dir: 1, kind: 'raptor', s: .6 }, .1); drawBomb(c, { x: 100, y: 64, r: 14, st: 'boom', bt: .1 }, 0); }
     if (th === 'dino') { drawDino(c, { x: 84, y: 20, dir: -1, kind: 'trex', s: .42 }, .3); drawDino(c, { x: 30, y: 67, dir: 1, kind: 'raptor', s: .6 }, .1); }
     if (th === 'bombtrain') { drawBTrain(c, { x: 88, y: 12, dir: -1, cars: 3, s: .43, k: .3 }, .2); c.save(); c.translate(24, 66); c.scale(.6, .6); drawBCar(c, 0, 0, 1, .1, .6); c.restore(); }
     if (th === 'shink') { drawShink(c, { x: 90, y: 12, dir: -1, cars: 3, s: .43 }, .2); drawBomb(c, { x: 22, y: 62, r: 20, st: 'boom', bt: .1 }, 0); }
