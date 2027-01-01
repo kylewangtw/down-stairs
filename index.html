@@ -44,6 +44,11 @@ body[data-theme="shink"]{
   --panel:#ffffff; --edge:transparent; --rad:14px; --shadow:0 10px 30px rgba(120,20,40,.25);
   --font:"Google Sans",Roboto,system-ui,"Noto Sans TC",sans-serif; --hw:700; --ls:0;
 }
+body[data-theme="bombtrain"]{
+  --bg:#2a1a12; --fg:#fdf2e0; --fg2:#c9ad8f; --ac:#ffb020; --ac-ink:#2a1a12;
+  --panel:#3a2519; --edge:#ffb020; --rad:6px; --shadow:0 8px 24px rgba(0,0,0,.5);
+  --font:"Google Sans",Roboto,system-ui,"Noto Sans TC",sans-serif; --hw:700; --ls:0;
+}
 body[data-theme="cyber"]{
   --bg:#06030f; --fg:#e8fbff; --fg2:#7a7fb0; --ac:#00f0ff; --ac-ink:#06030f;
   --panel:#0d0720; --edge:#ff2a6d; --rad:2px; --shadow:0 0 18px rgba(255,42,109,.45);
@@ -69,9 +74,7 @@ body[data-theme="shink"] .ov{background:rgba(255,233,236,.4)}
 body[data-theme="shink"] .ov.dim{background:rgba(42,26,46,.55)}
 body[data-theme="shink"] .big.alt{border:2px solid var(--fg2)}
 body[data-theme="shink"] h1{color:var(--ac);text-shadow:2px 2px 0 rgba(0,0,0,.12)}
-.themes .tcard:nth-child(7){grid-column:span 6;flex-direction:row;align-items:center;gap:10px;padding:5px 12px 5px 5px}
-.themes .tcard:nth-child(7) canvas{width:44%}
-.themes .tcard:nth-child(7) span{flex:1;text-align:center;font-size:16px;white-space:normal}
+.themes .tcard:nth-child(n+7){grid-column:span 3}
 body[data-theme="sky"] .big.alt{border:2px solid var(--fg2)}
 .card{margin:auto;width:min(100%,380px);background:var(--panel);border:3px solid var(--edge);border-radius:var(--rad);
   box-shadow:var(--shadow);padding:18px 16px 16px;display:flex;flex-direction:column;gap:14px}
@@ -137,6 +140,7 @@ ul.help{margin:0;padding-left:18px;font-size:13px;line-height:1.6;color:var(--fg
         <button class="tcard" data-theme="train" aria-pressed="false"><canvas width="144" height="96"></canvas><span>火車</span></button>
         <button class="tcard" data-theme="traffic" aria-pressed="false"><canvas width="144" height="96"></canvas><span>大亂鬥</span></button>
         <button class="tcard" data-theme="shink" aria-pressed="false"><canvas width="144" height="96"></canvas><span>新幹線大爆破</span></button>
+        <button class="tcard" data-theme="bombtrain" aria-pressed="false"><canvas width="144" height="96"></canvas><span>炸彈列車</span></button>
       </div>
     </div>
     <div class="sec">
@@ -156,7 +160,7 @@ ul.help{margin:0;padding-left:18px;font-size:13px;line-height:1.6;color:var(--fg
     <div class="best" id="bestRow"></div>
     <ul class="help">
       <li>按住畫面左半或右半邊移動，踩上新的階梯回 1 格血。</li>
-      <li>尖刺階梯與天花板各扣 4 格血，掉出畫面底部就結束。飛機、火車、大亂鬥、新幹線大爆破風格還會有交通工具從側邊衝過來。</li>
+      <li>尖刺階梯與天花板各扣 4 格血，掉出畫面底部就結束。飛機、火車、大亂鬥、新幹線大爆破、炸彈列車風格還會有交通工具從側邊衝過來。</li>
       <li>越往下越難：翻板、移動階梯、強風、落石、停電、操作反轉。</li>
     </ul>
   </div>
@@ -208,6 +212,7 @@ const ZONES = [0, 12, 25, 40, 55, 70, 90];
 const ZNAME = {
   retro:  ['地下室', '鐵釘走廊', '翻板迴廊', '搖晃地板', '落石礦坑', '停電深淵', '崩壞之底'],
   modern: ['入門區', '尖刺區', '翻板區', '滑動區', '崩塌區', '暗區', '極限區'],
+  bombtrain: ['礦坑入口', '舊鐵道', '岔路口', '深層礦脈', '炸藥庫', '停電隧道', '列車終點'],
   shink:  ['東京車站', '東海道線', '大阪城下', '名古屋隧道', '富士山麓', '夜間運行', '大爆破終點'],
   traffic: ['人行道', '路口', '市中心', '高架匝道', '交通尖峰', '停電夜', '末日大塞車'],
   train:  ['月台', '隧道入口', '換乘通道', '地下三層', '深層隧道', '停電區間', '終點站'],
@@ -224,20 +229,22 @@ const ZSUB_TRAFFIC = ['小心，車輛會從兩側衝過來', '出現尖刺板�
   '板子會崩塌，車流越來越密', '停電，地面變得濕滑', '操作隨時會反轉，大亂鬥全開'];
 const ZSUB_SHINK = ['小心，新幹線會高速衝過來，還會炸掉階梯', '出現尖刺板與彈簧，炸彈開始落下', '出現翻板，站太久會掉下去', '板子開始滑動，強風來襲',
   '板子會崩塌，炸彈成串落下', '停電，地面變得濕滑', '操作隨時會反轉，大爆破全開'];
-const THNAME = { retro: '復古', modern: '現代', cyber: '賽博龐克', sky: '飛機', train: '火車', traffic: '大亂鬥', shink: '新幹線大爆破' };
-const THEMES = ['retro', 'modern', 'cyber', 'sky', 'train', 'traffic', 'shink'];
-const zsub = (th, z) => ({ sky: ZSUB_SKY, train: ZSUB_TRAIN, traffic: ZSUB_TRAFFIC, shink: ZSUB_SHINK }[th] || ZSUB)[z];
-const hasVehicle = th => th === 'sky' || th === 'train' || th === 'traffic' || th === 'shink';
-const ACC = { train: '#ffd400', traffic: '#ff7a1a' };
+const ZSUB_BOMBTRAIN = ['列車從兩側衝過來，尾端炸彈車會脫鉤爆炸', '出現尖刺板與彈簧', '出現翻板，站太久會掉下去', '板子開始滑動，坑道吹起強風',
+  '板子會崩塌，列車越來越長', '停電，地面變得濕滑', '操作隨時會反轉，兩側同時來車'];
+const THNAME = { retro: '復古', modern: '現代', cyber: '賽博龐克', sky: '飛機', train: '火車', traffic: '大亂鬥', shink: '新幹線大爆破', bombtrain: '炸彈列車' };
+const THEMES = ['retro', 'modern', 'cyber', 'sky', 'train', 'traffic', 'shink', 'bombtrain'];
+const zsub = (th, z) => ({ sky: ZSUB_SKY, train: ZSUB_TRAIN, traffic: ZSUB_TRAFFIC, shink: ZSUB_SHINK, bombtrain: ZSUB_BOMBTRAIN }[th] || ZSUB)[z];
+const hasVehicle = th => th === 'sky' || th === 'train' || th === 'traffic' || th === 'shink' || th === 'bombtrain';
+const ACC = { train: '#ffd400', traffic: '#ff7a1a', bombtrain: '#ffb020' };
 const isSoft = th => th === 'modern' || th === 'sky' || th === 'shink';
 const zoneOf = f => { let z = 0; for (let i = 0; i < ZONES.length; i++) if (f >= ZONES[i]) z = i; return z; };
 
 /* ---------- 存檔 ---------- */
-let S = { theme: 'retro', ctrl: 'zone', sfx: true, music: true, vib: true, best: { retro: 0, modern: 0, cyber: 0, sky: 0, train: 0, traffic: 0, shink: 0 } };
+let S = { theme: 'retro', ctrl: 'zone', sfx: true, music: true, vib: true, best: { retro: 0, modern: 0, cyber: 0, sky: 0, train: 0, traffic: 0, shink: 0, bombtrain: 0 } };
 try {
   const raw = JSON.parse(localStorage.getItem('xlt1') || '{}');
   Object.assign(S, raw);
-  S.best = Object.assign({ retro: 0, modern: 0, cyber: 0, sky: 0, train: 0, traffic: 0, shink: 0 }, raw.best || {});
+  S.best = Object.assign({ retro: 0, modern: 0, cyber: 0, sky: 0, train: 0, traffic: 0, shink: 0, bombtrain: 0 }, raw.best || {});
   if (!THEMES.includes(S.theme)) S.theme = 'retro';
 } catch (e) {}
 const save = () => { try { localStorage.setItem('xlt1', JSON.stringify(S)); } catch (e) {} };
@@ -253,6 +260,9 @@ const TH = {
   sky: { font: '"Google Sans",Roboto,system-ui,"Noto Sans TC",sans-serif', bg: '#7fc1ff', ink: '#0b2a55', ink2: '#46698f',
     hp: '#ff5d73', hpOff: '#a9c9e8', spk: '#ff4d6d', danger: '#ff4d6d', r: 6,
     plat: { normal: '#ffffff', spike: '#8a97ad', conv: '#ffd166', spring: '#7ae582', fake: '#ffb3d1', move: '#c3b1ff', crumble: '#cdbfae', ice: '#a6efff' } },
+  bombtrain: { font: '"Google Sans",Roboto,system-ui,"Noto Sans TC",sans-serif', bg: '#2a1a12', ink: '#fdf2e0', ink2: '#c9ad8f',
+    hp: '#ff5a4d', hpOff: '#4a3426', spk: '#d9cbb8', danger: '#ff5a4d', r: 3,
+    plat: { normal: '#b08457', spike: '#6d5a4c', conv: '#6b7280', spring: '#84cc16', fake: '#d6a45c', move: '#9a7bd1', crumble: '#8d6e63', ice: '#b9e6ff' } },
   shink: { font: '"Google Sans",Roboto,system-ui,"Noto Sans TC",sans-serif', bg: '#ffe9ec', ink: '#2a1a2e', ink2: '#7b5a72',
     hp: '#e60012', hpOff: '#e8c9d0', spk: '#e60012', danger: '#e60012', r: 4,
     plat: { normal: '#d9b77e', spike: '#7a6a7a', conv: '#3b82f6', spring: '#84cc16', fake: '#f9a8d4', move: '#a78bfa', crumble: '#a16207', ice: '#bae6fd' } },
@@ -297,7 +307,7 @@ function noise(d, vol) {
   s.buffer = noiseBuf; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
   s.connect(g); g.connect(sfxG); s.start(t); s.stop(t + d + .02);
 }
-const WAVE = { retro: 'square', modern: 'triangle', cyber: 'sawtooth', sky: 'sine', train: 'triangle', traffic: 'square', shink: 'sawtooth' };
+const WAVE = { retro: 'square', modern: 'triangle', cyber: 'sawtooth', sky: 'sine', train: 'triangle', traffic: 'square', shink: 'sawtooth', bombtrain: 'triangle' };
 function sfx(n) {
   const w = WAVE[S.theme];
   switch (n) {
@@ -323,6 +333,7 @@ function sfx(n) {
 const SONG = {
   retro:  { bpm: 142, base: 110,  wave: 'square',   bass: [0, 0, 0, 0, 5, 5, 3, 3], arp: [0, 3, 7, 12, 7, 3] },
   modern: { bpm: 104, base: 98,   wave: 'triangle', bass: [0, 0, -4, -4, -2, -2, -5, -5], arp: [0, 4, 7, 11, 7, 4] },
+  bombtrain: { bpm: 118, base: 87.3, wave: 'triangle', bass: [0, 0, 0, 0, -2, -2, 3, 3], arp: [0, 3, 7, 3, 0, 7] },
   shink: { bpm: 144, base: 98, wave: 'square', bass: [0, 0, 0, 0, 3, 3, 5, 5], arp: [0, 2, 7, 9, 12, 9] },
   traffic: { bpm: 132, base: 110, wave: 'square', bass: [0, 0, 3, 3, 5, 5, 3, 3], arp: [0, 7, 12, 7, 10, 7] },
   train:  { bpm: 120, base: 98, wave: 'triangle', bass: [0, 0, 0, 0, 3, 3, -2, -2], arp: [0, 0, 7, 0, 7, 12] },
@@ -420,6 +431,21 @@ function makeTiles() {
       for (const x0 of [0, W - WALL]) { c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(x0, 0, WALL, TILE);
         c.fillStyle = 'rgba(255,255,255,.95)'; for (let y = 0; y < TILE; y += 32) { c.beginPath(); c.arc(x0 + WALL / 2, y + 16, 6, 0, 7); c.fill(); }
         c.fillStyle = 'rgba(30,80,160,.3)'; c.fillRect(x0 ? x0 : WALL - 1, 0, 1, TILE); }
+    })
+  };
+  tiles.bombtrain = {
+    bg: mkCanvas(W, TILE, c => {
+      for (let i = 0; i < 40; i++) { c.fillStyle = sr() < .5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(sr() * W, sr() * TILE, 6 + sr() * 14, 3 + sr() * 8, sr() * 3, 0, 7); c.fill(); }
+      for (const x of [46, 300]) { c.fillStyle = 'rgba(140,92,48,.6)'; c.fillRect(x, 0, 14, TILE); c.fillStyle = 'rgba(255,220,160,.16)'; c.fillRect(x + 2, 0, 3, TILE); c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(x + 11, 0, 3, TILE); }
+      for (let y = 40; y < TILE; y += 128) {
+        c.fillStyle = 'rgba(140,92,48,.5)'; c.fillRect(60, y, 240, 9); c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(60, y + 7, 240, 2);
+        for (const lx of [53, 307]) { const g = c.createRadialGradient(lx, y + 26, 2, lx, y + 26, 34); g.addColorStop(0, 'rgba(255,190,80,.5)'); g.addColorStop(1, 'rgba(255,190,80,0)'); c.fillStyle = g; c.fillRect(lx - 34, y - 8, 68, 68); c.fillStyle = '#ffcf6b'; c.fillRect(lx - 3, y + 21, 6, 8); }
+      }
+    }),
+    wall: mkCanvas(W, TILE, c => {
+      for (const x0 of [0, W - WALL]) { c.fillStyle = '#3a2a20'; c.fillRect(x0, 0, WALL, TILE);
+        for (let i = 0; i < 22; i++) { c.fillStyle = sr() < .5 ? '#5a4636' : '#281b14'; c.fillRect(x0 + sr() * 5, sr() * TILE, 2 + sr() * 3, 3 + sr() * 5); }
+        c.fillStyle = 'rgba(0,0,0,.4)'; c.fillRect(x0 ? x0 : WALL - 2, 0, 2, TILE); }
     })
   };
   tiles.shink = {
@@ -665,7 +691,7 @@ function spawnRock() {
   g.rocks.push({ x, y: CEIL + 12, vy: 0, st: 'warn', t: .9 });
   sfx('warn');
 }
-const VK = { shink: { dmg: 4, kb: 360, hh: 14 }, prop: { dmg: 3, kb: 260, hh: 8 }, jet: { dmg: 3, kb: 260, hh: 8 }, train: { dmg: 4, kb: 330, hh: 15 }, car: { dmg: 3, kb: 290, hh: 11 }, moto: { dmg: 2, kb: 240, hh: 11 } };
+const VK = { btrain: { dmg: 4, kb: 330, hh: 15 }, shink: { dmg: 4, kb: 360, hh: 14 }, prop: { dmg: 3, kb: 260, hh: 8 }, jet: { dmg: 3, kb: 260, hh: 8 }, train: { dmg: 4, kb: 330, hh: 15 }, car: { dmg: 3, kb: 290, hh: 11 }, moto: { dmg: 2, kb: 240, hh: 11 } };
 const CARCOL = ['#ef4444', '#3b82f6', '#facc15', '#10b981', '#f97316', '#e5e7eb'];
 function pickKind(f) {
   const o = [['car', 40], ['moto', f >= 12 ? 36 : 20]];
@@ -677,12 +703,12 @@ function pickKind(f) {
 }
 function spawnPlane(mode) {
   const g = G, pl = g.pl, f = g.floor, th = S.theme;
-  let kind = th === 'shink' ? 'shink' : th === 'train' ? 'train' : th === 'sky' ? (f >= 35 && Math.random() < Math.min(.8, .3 + (f - 35) * .01) ? 'jet' : 'prop') : pickKind(f);
+  let kind = th === 'bombtrain' ? 'btrain' : th === 'shink' ? 'shink' : th === 'train' ? 'train' : th === 'sky' ? (f >= 35 && Math.random() < Math.min(.8, .3 + (f - 35) * .01) ? 'jet' : 'prop') : pickKind(f);
   if (mode === 'follow') kind = 'moto';
-  const cars = th === 'shink' ? Math.min(6, 4 + Math.floor(f / 50)) : Math.min(5, 3 + Math.floor(f / 40));
-  const speed = { shink: Math.min(900, 650 + f * 2.5), prop: 250 + Math.min(f, 60), jet: 420, train: Math.min(430, 300 + f * 1.8), car: 320 + Math.min(f, 60) * 1.5, moto: 500 }[kind];
-  const warn = { shink: .95, prop: 1.1, jet: .9, train: 1.3, car: .95, moto: .7 }[kind];
-  const hw = { shink: cars * 21 + 6, prop: 22, jet: 26, train: cars * 21, car: 22, moto: 14 }[kind];
+  const cars = th === 'shink' ? Math.min(6, 4 + Math.floor(f / 50)) : th === 'bombtrain' ? Math.min(6, 4 + Math.floor(f / 45)) : Math.min(5, 3 + Math.floor(f / 40));
+  const speed = { btrain: Math.min(380, 280 + f * 1.3), shink: Math.min(900, 650 + f * 2.5), prop: 250 + Math.min(f, 60), jet: 420, train: Math.min(430, 300 + f * 1.8), car: 320 + Math.min(f, 60) * 1.5, moto: 500 }[kind];
+  const warn = { btrain: 1.5, shink: .95, prop: 1.1, jet: .9, train: 1.3, car: .95, moto: .7 }[kind];
+  const hw = { btrain: cars * 21, shink: cars * 21 + 6, prop: 22, jet: 26, train: cars * 21, car: 22, moto: 14 }[kind];
   let dir = Math.random() < .5 ? -1 : 1;
   if (mode === 'opp' && g.lastPlaneDir) dir = -g.lastPlaneDir;
   if (mode === 'follow' && g.lastPlaneDir) dir = g.lastPlaneDir;
@@ -692,8 +718,8 @@ function spawnPlane(mode) {
   let y = clamp(pl.y + PH / 2 + vy * tArr, CEIL + 34, H - 30);
   if (mode === 'follow') y = clamp(g.lastPlaneY + rnd(-14, 14), CEIL + 34, H - 30);
   g.lastPlaneY = y;
-  g.planes.push({ x: sx, y, dir, speed, kind, cars, col: CARCOL[Math.floor(Math.random() * CARCOL.length)], st: 'warn', t: warn, hw, hh: VK[kind].hh });
-  sfx(kind === 'train' || kind === 'shink' ? 'bell' : 'warn');
+  g.planes.push({ x: sx, y, dir, speed, kind, cars, col: CARCOL[Math.floor(Math.random() * CARCOL.length)], st: 'warn', t: warn, hw, hh: VK[kind].hh, tgt: clamp(px + rnd(-50, 50), WALL + 50, W - WALL - 50) });
+  sfx(kind === 'train' || kind === 'shink' || kind === 'btrain' ? 'bell' : 'warn');
   if (kind === 'moto' && mode !== 'follow' && f >= 12 && Math.random() < .4) setTimeout(() => { if (G && state === 'play') spawnPlane('follow'); }, 300);
 }
 function spawnBomb(delay) {
@@ -718,7 +744,7 @@ function explode(b) {
   }
   const dx = pl.x + PW / 2 - b.x, dy = pl.y + PH / 2 - b.y;
   if (!g.dead && pl.inv <= 0 && Math.hypot(dx, dy) < b.r + 8) {
-    const old = pl.on; hurt(3, 'bomb');
+    const old = pl.on; hurt(b.car ? 4 : 3, b.cause || 'bomb');
     if (!g.dead) { pl.vx = (dx >= 0 ? 1 : -1) * 300; pl.kbT = .25; pl.vy = -230; pl.on = null; pl.noLand = old; pl.noLandT = .3; }
   }
 }
@@ -752,14 +778,14 @@ function update(dt) {
   if (hasVehicle(S.theme) && f >= 6) {
     g.planeT -= dt;
     if (g.planeT <= 0) {
-      const th = S.theme, base = th === 'train' ? [3, 6] : th === 'traffic' ? [2.4, 4] : th === 'shink' ? [2.4, 4.2] : [3.4, 5.2];
-      g.planeT = Math.max(th === 'train' ? 2.2 : th === 'traffic' ? 1.2 : th === 'shink' ? 1.5 : 1.5, rnd(base[0], base[1]) - f * .02);
+      const th = S.theme, base = th === 'bombtrain' ? [3.2, 5.4] : th === 'train' ? [3, 6] : th === 'traffic' ? [2.4, 4] : th === 'shink' ? [2.4, 4.2] : [3.4, 5.2];
+      g.planeT = Math.max(th === 'bombtrain' ? 2.6 : th === 'train' ? 2.2 : th === 'traffic' ? 1.2 : th === 'shink' ? 1.5 : 1.5, rnd(base[0], base[1]) - f * .02);
       if (th === 'shink' && f >= 10 && Math.random() < .5) {
         spawnBomb();
         if (f >= 40 && Math.random() < .5) { setTimeout(() => { if (G && state === 'play') spawnBomb(); }, 380); if (f >= 70) setTimeout(() => { if (G && state === 'play') spawnBomb(); }, 760); }
       } else {
         spawnPlane();
-        if (f >= 60 && Math.random() < (th === 'train' ? .35 : .45)) setTimeout(() => { if (G && state === 'play') spawnPlane('opp'); }, 450);
+        if (f >= 60 && Math.random() < (th === 'train' || th === 'bombtrain' ? .35 : .45)) setTimeout(() => { if (G && state === 'play') spawnPlane('opp'); }, 450);
       }
     }
   }
@@ -835,14 +861,32 @@ function update(dt) {
   /* 炸彈 */
   for (let i = g.bombs.length - 1; i >= 0; i--) {
     const b = g.bombs[i];
-    if (b.st === 'fuse') { b.t -= dt; if (b.t <= 0) { b.st = 'boom'; b.bt = 0; explode(b); } }
+    if (b.st === 'fuse') {
+      b.t -= dt;
+      if (b.car) {
+        b.x += b.vx * dt; b.vx *= Math.exp(-2.6 * dt); b.y -= scroll * dt * .0;
+        if (Math.random() < dt * 40) burst(b.x, b.y - 24, 1, '#ffd23f', 70, .4, 200);
+        if (b.t < .9 && Math.random() < dt * 25) burst(b.x + rnd(-18, 18), b.y - 14, 1, '#777', 40, .7, -60);
+        g.shake = Math.max(g.shake, reduceMotion ? 0 : (1 - b.t / b.T) * 4);
+        if (Math.floor(b.t * 5) !== Math.floor((b.t + dt) * 5) && b.t > .05) sfx('fuse');
+      }
+      if (b.t <= 0) { b.st = 'boom'; b.bt = 0; explode(b); if (b.car) { g.shake = Math.max(g.shake, reduceMotion ? 2 : 20); burst(b.x, b.y, 30, '#ffe066', 340, .8, 300); burst(b.x, b.y, 22, '#555', 200, .9, -40); } }
+    }
     else { b.bt += dt; if (b.bt > .45) g.bombs.splice(i, 1); }
   }
   /* 飛機 */
   for (let i = g.planes.length - 1; i >= 0; i--) {
     const q = g.planes[i];
-    if (q.st === 'warn') { q.t -= dt; if (q.t <= 0) { q.st = 'fly'; sfx({ train: 'horn', shink: 'jhorn', car: 'honk', moto: 'rev' }[q.kind] || 'whoosh'); if (q.kind === 'shink') g.shake = Math.max(g.shake, reduceMotion ? 1 : 7); } continue; }
+    if (q.st === 'warn') { q.t -= dt; if (q.t <= 0) { q.st = 'fly'; sfx({ train: 'horn', btrain: 'horn', shink: 'jhorn', car: 'honk', moto: 'rev' }[q.kind] || 'whoosh'); if (q.kind === 'shink') g.shake = Math.max(g.shake, reduceMotion ? 1 : 7); } continue; }
     q.x += q.dir * q.speed * dt;
+    if (q.kind === 'btrain' && !q.bd) {
+      const tx = q.x - q.dir * (q.hw - 21), px = pl.x + PW / 2;
+      q.k = 1 - clamp(Math.abs(tx - q.tgt) / 260, 0, 1);
+      if ((tx - q.tgt) * q.dir >= 0) {
+        g.bombs.push({ x: tx, y: q.y, dir: q.dir, vx: q.speed * q.dir * .85, r: 80, st: 'fuse', t: 2, T: 2, bt: 0, car: true, cause: 'tnt' });
+        q.bd = true; q.cars--; q.x += q.dir * 21; q.hw -= 21; sfx('warn');
+      }
+    }
     if (q.kind === 'shink') for (const p of g.plats) if (!p.dead && p.ty > q.y - q.hh - 10 && p.ty < q.y + q.hh + 4 && p.x + p.w > q.x - q.hw && p.x < q.x + q.hw) blastPlat(p);
     if (!g.dead && pl.inv <= 0 && Math.abs(q.x - (pl.x + PW / 2)) < q.hw + 8 && Math.abs(q.y - (pl.y + PH / 2)) < q.hh + 13) {
       const old = pl.on, vk = VK[q.kind]; hurt(vk.dmg, q.kind === 'prop' || q.kind === 'jet' ? 'plane' : q.kind);
@@ -874,6 +918,12 @@ function body(c, th, x, y, w, h, col) {
     c.fillStyle = col; c.fillRect(x, y, w, h);
     c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(x, y, w, 3);
     c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(x, y + h - 3, w, 3);
+  } else if (th === 'bombtrain') {
+    c.fillStyle = 'rgba(0,0,0,.4)'; rr(c, x + 1, y + 4, w, h, 3); c.fill();
+    c.fillStyle = col; rr(c, x, y, w, h, 3); c.fill();
+    c.fillStyle = '#d0d5dd'; c.fillRect(x, y, w, 2); c.fillStyle = '#6b7280'; c.fillRect(x, y + 2, w, 1);
+    c.fillStyle = 'rgba(0,0,0,.28)'; for (let xx = x + 8; xx < x + w - 4; xx += 11) c.fillRect(xx, y + 3, 2.5, h - 3);
+    c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(x, y + h - 3, w, 3);
   } else if (th === 'shink') {
     c.fillStyle = 'rgba(90,30,40,.25)'; rr(c, x + 1, y + 4, w, h, 3); c.fill();
     c.fillStyle = col; rr(c, x, y, w, h, 3); c.fill();
@@ -969,6 +1019,17 @@ function drawPlayer(c, th, x, y, face, anim, air, t, alpha) {
   if (th === 'retro') {
     const fr = air ? 'air' : (Math.abs(anim) < .01 ? 'stand' : (Math.floor(anim) % 2 ? 'walkA' : 'walkB'));
     c.imageSmoothingEnabled = false; c.translate(x + PW / 2, y); c.scale(face, 1); c.drawImage(SPR[fr], -PW / 2, 0);
+  } else if (th === 'bombtrain') {
+    const ls = air ? 4 : Math.sin(anim * 3) * 3, cx = x + PW / 2;
+    c.fillStyle = '#1f2937'; rr(c, cx - 6 + ls * face, y + 21, 5, 5, 2); c.fill(); rr(c, cx + 1 - ls * face, y + 21, 5, 5, 2); c.fill();
+    c.fillStyle = '#4b5563'; rr(c, x + 2, y + 12, 16, 11, 4); c.fill();
+    c.fillStyle = '#ffb020'; c.fillRect(x + 2, y + 17, 16, 2.5);
+    c.fillStyle = '#ffd9bd'; c.beginPath(); c.arc(cx, y + 8, 8, 0, 7); c.fill();
+    c.fillStyle = '#8b5a2b'; c.beginPath(); c.arc(cx, y + 6, 9, Math.PI * .98, Math.PI * 2.02); c.fill(); c.fillRect(cx - 9, y + 5.3, 18, 2.2);
+    c.fillStyle = 'rgba(255,224,102,.35)'; c.beginPath(); c.arc(cx + face * 3, y + 0.5, 6.5, 0, 7); c.fill();
+    c.fillStyle = '#ffe066'; c.beginPath(); c.arc(cx + face * 3, y + 0.5, 2.6, 0, 7); c.fill();
+    c.fillStyle = '#16302b'; c.beginPath(); c.arc(cx + face * 1.5, y + 10, 1.4, 0, 7); c.arc(cx + face * 5.5, y + 10, 1.4, 0, 7); c.fill();
+    if (air) { c.strokeStyle = '#ffd9bd'; c.lineWidth = 2.5; c.lineCap = 'round'; c.beginPath(); c.moveTo(x + 2, y + 15); c.lineTo(x - 2, y + 8); c.moveTo(x + 18, y + 15); c.lineTo(x + 22, y + 8); c.stroke(); }
   } else if (th === 'shink') {
     const ls = air ? 4 : Math.sin(anim * 3) * 3, cx = x + PW / 2;
     c.fillStyle = '#2a1a2e'; rr(c, cx - 6 + ls * face, y + 21, 5, 5, 2); c.fill(); rr(c, cx + 1 - ls * face, y + 21, 5, 5, 2); c.fill();
@@ -1052,6 +1113,7 @@ function drawCeiling(c, th) {
   const T = TH[th];
   if (th === 'retro') { c.fillStyle = '#2a2548'; c.fillRect(0, 0, W, CEIL - 10); c.fillStyle = '#000'; c.fillRect(0, CEIL - 11, W, 2); }
   else if (th === 'modern') { c.fillStyle = '#2b3a42'; c.fillRect(0, 0, W, CEIL - 10); }
+  else if (th === 'bombtrain') { c.fillStyle = '#1c120c'; c.fillRect(0, 0, W, CEIL - 10); c.fillStyle = '#3a2a20'; for (let x = 0; x < W; x += 37) { c.beginPath(); c.arc(x, CEIL - 10, 10, 0, Math.PI); c.fill(); } }
   else if (th === 'shink') { c.fillStyle = '#2a1a2e'; c.fillRect(0, 0, W, CEIL - 10); c.fillStyle = '#d62828'; c.fillRect(0, CEIL - 13, W, 3); c.fillStyle = '#f2c14e'; c.fillRect(0, CEIL - 14, W, 1); }
   else if (th === 'traffic') { c.fillStyle = '#241540'; c.fillRect(0, 0, W, CEIL - 10); c.fillStyle = '#ff7a1a'; for (let x = 0; x < W; x += 24) c.fillRect(x, CEIL - 13, 12, 3); }
   else if (th === 'train') { c.fillStyle = '#2a3142'; c.fillRect(0, 0, W, CEIL - 10); c.fillStyle = '#fff3b0'; for (let x = 30; x < W; x += 90) c.fillRect(x, 0, 36, 4); c.fillStyle = '#0f1420'; c.fillRect(0, CEIL - 12, W, 2); }
@@ -1068,6 +1130,7 @@ function drawCeiling(c, th) {
 /* ---------- 繪製：背景 ---------- */
 function bgFill(c, th, h) {
   if (th === 'modern') { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#d5eeea'); gr.addColorStop(1, '#f4fbf9'); return gr; }
+  if (th === 'bombtrain') { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#1c110b'); gr.addColorStop(1, '#4a3122'); return gr; }
   if (th === 'shink') { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#ffc6d3'); gr.addColorStop(1, '#fff1df'); return gr; }
   if (th === 'traffic') { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#33205e'); gr.addColorStop(.55, '#b93f7c'); gr.addColorStop(1, '#ff9b57'); return gr; }
   if (th === 'train') { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#111827'); gr.addColorStop(1, '#2d384d'); return gr; }
@@ -1106,7 +1169,38 @@ function drawFuji(c) {
   c.fillStyle = '#f6f2ff'; c.beginPath(); c.moveTo(cx - 140, top - 2); c.lineTo(cx + 140, top - 2); c.lineTo(cx + 140, top + 54);
   for (let x = cx + 140, k = 0; x > cx - 150; x -= 26, k++) c.lineTo(x, top + (k % 2 ? 54 : 30)); c.closePath(); c.fill(); c.restore();
 }
+function drawBCar(c, x, y, dir, t, k) {
+  c.save(); c.translate(x, y); c.scale(dir, 1); c.lineJoin = 'round'; c.lineWidth = 1.3; c.strokeStyle = '#0b0b10';
+  const on = Math.floor(t * (5 + k * 22)) % 2;
+  c.fillStyle = '#6b7280'; c.fillRect(-23, 6, 5, 3);
+  c.fillStyle = on ? '#ff6b5e' : '#b71c1c'; c.fillRect(-20, -9, 40, 21); c.strokeRect(-20, -9, 40, 21);
+  c.fillStyle = '#fde047'; for (let j = 0; j < 3; j++) { rr(c, -13 + j * 9, -19, 6, 11, 2); c.fill(); c.stroke(); c.fillStyle = '#dc2626'; c.fillRect(-13 + j * 9, -15, 6, 2); c.fillStyle = '#fde047'; }
+  c.strokeStyle = '#6b4e2e'; c.lineWidth = 2; c.beginPath(); c.moveTo(-1, -19); c.quadraticCurveTo(5, -27, 1, -31); c.stroke();
+  c.fillStyle = Math.floor(t * 30) % 2 ? '#ffd23f' : '#ff7a1a'; star(c, 1, -32, 5.5 + k * 3, 2.4, 6); c.fill();
+  c.lineWidth = 1.3; c.strokeStyle = '#0b0b10'; c.fillStyle = '#fff'; c.beginPath(); c.arc(0, 3, 7, 0, 7); c.fill(); c.stroke();
+  c.fillStyle = '#111'; c.beginPath(); c.arc(-.5, 4, 4, 0, 7); c.fill(); c.fillRect(1, -2.5, 1.6, 3);
+  c.fillStyle = '#1f2937'; for (const wx of [-12, 12]) { c.beginPath(); c.arc(wx, 12.5, 4.2, 0, 7); c.fill(); }
+  c.restore();
+}
 function drawBomb(c, b, t) {
+  if (b.car) {
+    if (b.st === 'fuse') {
+      const k = 1 - b.t / b.T, pulse = .5 + .5 * Math.sin(t * (8 + k * 24));
+      c.fillStyle = `rgba(255,60,30,${.08 + .2 * pulse})`; c.beginPath(); c.arc(b.x, b.y, b.r, 0, 7); c.fill();
+      c.strokeStyle = 'rgba(255,90,60,.95)'; c.lineWidth = 2; c.setLineDash([7, 5]); c.beginPath(); c.arc(b.x, b.y, b.r, 0, 7); c.stroke(); c.setLineDash([]);
+      c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 1.5; c.beginPath(); c.arc(b.x, b.y, b.r * (1 + (1 - k) * .7), 0, 7); c.stroke();
+      drawBCar(c, b.x, b.y, b.dir, t, k);
+      c.font = '900 22px system-ui,sans-serif'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#000'; c.fillStyle = '#fff';
+      const n = String(Math.max(1, Math.ceil(b.t))); c.strokeText(n, b.x, b.y - 42); c.fillText(n, b.x, b.y - 42); c.textAlign = 'left';
+      return;
+    }
+    const k = clamp(b.bt / .45, 0, 1), a = 1 - k; c.globalAlpha = a;
+    c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.arc(b.x, b.y, b.r * (.5 + 1.2 * k), 0, 7); c.fill();
+    c.fillStyle = '#ff7a1a'; star(c, b.x, b.y, b.r * (.8 + .7 * k), b.r * (.45 + .45 * k), 14, k); c.fill();
+    c.fillStyle = '#ffd23f'; star(c, b.x, b.y, b.r * (.55 + .5 * k), b.r * (.3 + .3 * k), 14, -k); c.fill();
+    c.strokeStyle = '#ffb020'; c.lineWidth = 6 * a; c.beginPath(); c.arc(b.x, b.y, b.r * (1 + k * 1.1), 0, 7); c.stroke(); c.globalAlpha = 1;
+    return;
+  }
   if (b.st === 'fuse') {
     const k = 1 - b.t / 1.3, pulse = .5 + .5 * Math.sin(t * (8 + k * 20));
     c.fillStyle = `rgba(230,0,18,${.12 + .18 * pulse})`; c.beginPath(); c.arc(b.x, b.y, b.r, 0, 7); c.fill();
@@ -1171,7 +1265,45 @@ function drawRoad(c, q, t) {
   }
   c.restore();
 }
-function drawVeh(c, q, t) { (q.kind === 'shink' ? drawShink : q.kind === 'train' ? drawTrain : q.kind === 'car' || q.kind === 'moto' ? drawRoad : drawPlane)(c, q, t); }
+function drawVeh(c, q, t) { (q.kind === 'btrain' ? drawBTrain : q.kind === 'shink' ? drawShink : q.kind === 'train' ? drawTrain : q.kind === 'car' || q.kind === 'moto' ? drawRoad : drawPlane)(c, q, t); }
+function drawBTrain(c, q, t) {
+  const n = q.cars || 3, L = n * 42;
+  c.save(); c.translate(q.x, q.y); c.scale((q.dir || 1) * (q.s || 1), q.s || 1);
+  c.lineJoin = 'round'; c.lineWidth = 1.3; c.strokeStyle = '#0b0b10';
+  const sh = (Math.sin(t * 50) * .8) | 0; c.translate(0, sh);
+  for (let i = 0; i < n; i++) {
+    const x0 = -L / 2 + i * 42, front = i === n - 1, bomb = i === 0 && !q.bd;
+    c.fillStyle = '#6b7280'; c.fillRect(x0 - 2, 6, 5, 3);
+    if (front) {
+      c.fillStyle = '#2b2b33'; rr(c, x0 + 12, -7, 30, 17, 4); c.fill(); c.stroke();
+      c.fillStyle = '#8b2e2e'; c.fillRect(x0 + 1, -16, 15, 28); c.strokeRect(x0 + 1, -16, 15, 28);
+      c.fillStyle = '#fff3b0'; c.fillRect(x0 + 5, -12, 7, 7);
+      c.fillStyle = '#ffb020'; c.fillRect(x0, -19, 17, 3.5);
+      c.fillStyle = '#1f1f26'; c.beginPath(); c.moveTo(x0 + 31, -7); c.lineTo(x0 + 39, -7); c.lineTo(x0 + 41, -16); c.lineTo(x0 + 29, -16); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#ffb020'; c.beginPath(); c.arc(x0 + 22, -7, 3.6, Math.PI, 0); c.fill();
+      c.fillStyle = '#9ca3af'; c.beginPath(); c.moveTo(x0 + 42, 2); c.lineTo(x0 + 52, 12); c.lineTo(x0 + 42, 12); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#ffe066'; c.beginPath(); c.arc(x0 + 41, -1, 2.2, 0, 7); c.fill();
+      for (let k = 0; k < 3; k++) { const ph = (t * 1.6 + k / 3) % 1; c.fillStyle = `rgba(215,215,225,${.6 * (1 - ph)})`; c.beginPath(); c.arc(x0 + 35 - ph * 40, -18 - ph * 14, 3 + ph * 6, 0, 7); c.fill(); }
+      c.fillStyle = '#1f2937'; for (const wx of [9, 25, 38]) { c.beginPath(); c.arc(x0 + wx, 12, 5, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#ef4444'; c.beginPath(); c.arc(x0 + wx, 12, 1.6, 0, 7); c.fill(); c.fillStyle = '#1f2937'; }
+      continue;
+    }
+    if (bomb) {
+      const k = q.k || 0, on = Math.floor(t * (5 + k * 22)) % 2;
+      c.fillStyle = on ? '#ff6b5e' : '#b71c1c'; c.fillRect(x0 + 1, -9, 40, 21); c.strokeRect(x0 + 1, -9, 40, 21);
+      c.fillStyle = '#fde047'; for (let j = 0; j < 3; j++) { rr(c, x0 + 8 + j * 9, -19, 6, 11, 2); c.fill(); c.stroke(); c.fillStyle = '#dc2626'; c.fillRect(x0 + 8 + j * 9, -15, 6, 2); c.fillStyle = '#fde047'; }
+      c.strokeStyle = '#6b4e2e'; c.lineWidth = 2; c.beginPath(); c.moveTo(x0 + 20, -19); c.quadraticCurveTo(x0 + 26, -27, x0 + 22, -31); c.stroke(); c.lineWidth = 1.3; c.strokeStyle = '#0b0b10';
+      c.fillStyle = Math.floor(t * 30) % 2 ? '#ffd23f' : '#ff7a1a'; star(c, x0 + 22, -32, 5.5, 2.4, 6); c.fill();
+      c.fillStyle = '#fff'; c.beginPath(); c.arc(x0 + 21, 3, 7, 0, 7); c.fill(); c.stroke();
+      c.fillStyle = '#111'; c.beginPath(); c.arc(x0 + 20.5, 4, 4, 0, 7); c.fill(); c.fillRect(x0 + 22, -2.5, 1.6, 3);
+    } else {
+      c.fillStyle = '#8d6e63'; c.fillRect(x0 + 1, -11, 40, 23); c.strokeRect(x0 + 1, -11, 40, 23);
+      c.fillStyle = 'rgba(0,0,0,.28)'; for (let xx = x0 + 8; xx < x0 + 40; xx += 7) c.fillRect(xx, -10, 1.4, 21);
+      c.fillStyle = '#5d4037'; c.fillRect(x0, -14, 42, 4); c.strokeRect(x0, -14, 42, 4);
+    }
+    c.fillStyle = '#1f2937'; for (const wx of [9, 33]) { c.beginPath(); c.arc(x0 + wx, 12.5, 4.2, 0, 7); c.fill(); c.fillStyle = '#9aa5b8'; c.beginPath(); c.arc(x0 + wx, 12.5, 1.4, 0, 7); c.fill(); c.fillStyle = '#1f2937'; }
+  }
+  c.restore();
+}
 function drawTrain(c, q, t) {
   const n = q.cars || 3, L = n * 42;
   c.save(); c.translate(q.x, q.y); c.scale((q.dir || 1) * (q.s || 1), q.s || 1);
@@ -1193,7 +1325,7 @@ function drawTrain(c, q, t) {
   c.restore();
 }
 function drawLane(c, q, t) {
-  if (q.kind === 'train' || q.kind === 'shink') {
+  if (q.kind === 'train' || q.kind === 'shink' || q.kind === 'btrain') {
     const on = Math.floor(t * 6) % 2;
     c.fillStyle = on ? 'rgba(255,90,77,.24)' : 'rgba(255,212,0,.12)'; c.fillRect(0, q.y - 16, W, 32);
     c.fillStyle = '#ffd400'; for (let x = 0; x < W; x += 24) { c.beginPath(); c.moveTo(x, q.y - 16); c.lineTo(x + 8, q.y - 16); c.lineTo(x, q.y - 8); c.fill(); c.beginPath(); c.moveTo(x + 12, q.y + 16); c.lineTo(x + 20, q.y + 16); c.lineTo(x + 12, q.y + 8); c.fill(); }
@@ -1214,6 +1346,7 @@ function drawBg(c, th, by, floor) {
   let y = -((by * .4) % TILE); for (; y < H; y += TILE) c.drawImage(tl.bg, 0, y);
   if (th === 'modern') { c.fillStyle = `rgba(15,45,55,${Math.min(.2, floor / 450)})`; c.fillRect(0, 0, W, H); }
   if (th === 'train') { c.fillStyle = `rgba(0,0,0,${Math.min(.25, floor / 400)})`; c.fillRect(0, 0, W, H); }
+  if (th === 'bombtrain') { c.fillStyle = `rgba(0,0,0,${Math.min(.3, floor / 350)})`; c.fillRect(0, 0, W, H); }
   if (th === 'shink') { c.fillStyle = `rgba(120,20,40,${Math.min(.22, floor / 400)})`; c.fillRect(0, 0, W, H); }
   if (th === 'traffic') { c.fillStyle = `rgba(20,5,50,${Math.min(.3, floor / 330)})`; c.fillRect(0, 0, W, H); }
   if (th === 'sky') { c.fillStyle = `rgba(35,50,90,${Math.min(.3, floor / 320)})`; c.fillRect(0, 0, W, H); }
@@ -1223,7 +1356,7 @@ function drawBg(c, th, by, floor) {
 /* ---------- 繪製：HUD ---------- */
 function txt(c, th, s, x, y, size, col, align, bold) {
   const T = TH[th]; c.font = `${bold ? 'bold ' : ''}${size}px ${T.font}`; c.textAlign = align || 'left'; c.textBaseline = 'middle';
-  if (th === 'retro' || th === 'train' || th === 'traffic') { c.lineWidth = 3; c.strokeStyle = '#000'; c.lineJoin = 'round'; c.strokeText(s, x, y); }
+  if (th === 'retro' || th === 'train' || th === 'traffic' || th === 'bombtrain') { c.lineWidth = 3; c.strokeStyle = '#000'; c.lineJoin = 'round'; c.strokeText(s, x, y); }
   else if (isSoft(th)) { c.fillStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 3; c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineJoin = 'round'; c.strokeText(s, x, y); }
   else { c.shadowColor = col; c.shadowBlur = 8; }
   c.fillStyle = col; c.fillText(s, x, y); c.shadowBlur = 0;
@@ -1243,7 +1376,7 @@ function drawHUD(c, th) {
   // 暫停鍵
   const bx = W - 42, by = CEIL + 4;
   if (isSoft(th)) { c.fillStyle = 'rgba(255,255,255,.75)'; rr(c, bx, by, 32, 32, 10); c.fill(); c.fillStyle = TH[th].ink; }
-  else if (th === 'train' || th === 'traffic') { c.fillStyle = th === 'train' ? '#2a3347' : '#3d2870'; c.fillRect(bx, by, 32, 32); c.strokeStyle = ACC[th]; c.lineWidth = 2; c.strokeRect(bx + 1, by + 1, 30, 30); c.fillStyle = ACC[th]; }
+  else if (ACC[th]) { c.fillStyle = { train: '#2a3347', traffic: '#3d2870', bombtrain: '#3a2519' }[th]; c.fillRect(bx, by, 32, 32); c.strokeStyle = ACC[th]; c.lineWidth = 2; c.strokeRect(bx + 1, by + 1, 30, 30); c.fillStyle = ACC[th]; }
   else if (th === 'retro') { c.fillStyle = '#000'; c.fillRect(bx - 2, by - 2, 36, 36); c.fillStyle = '#3a2f5c'; c.fillRect(bx, by, 32, 32); c.fillStyle = '#f4f0e0'; }
   else { c.fillStyle = 'rgba(6,3,15,.7)'; c.fillRect(bx, by, 32, 32); c.strokeStyle = '#00f0ff'; c.lineWidth = 1.5; c.strokeRect(bx + .75, by + .75, 30.5, 30.5); c.fillStyle = '#00f0ff'; }
   c.fillRect(bx + 10, by + 8, 4, 16); c.fillRect(bx + 18, by + 8, 4, 16);
@@ -1267,7 +1400,7 @@ function drawBanner(c, th) {
   const y = H * .3 + (1 - k) * -20;
   c.globalAlpha = k;
   if (isSoft(th)) { c.fillStyle = 'rgba(255,255,255,.9)'; rr(c, 24, y - 34, W - 48, 74, 16); c.fill(); }
-  else if (th === 'train' || th === 'traffic') { c.fillStyle = th === 'train' ? 'rgba(15,20,32,.92)' : 'rgba(36,21,64,.92)'; c.fillRect(24, y - 34, W - 48, 74); c.fillStyle = ACC[th]; c.fillRect(24, y - 34, W - 48, 4); c.fillRect(24, y + 36, W - 48, 4); }
+  else if (ACC[th]) { c.fillStyle = { train: 'rgba(15,20,32,.92)', traffic: 'rgba(36,21,64,.92)', bombtrain: 'rgba(40,24,14,.93)' }[th]; c.fillRect(24, y - 34, W - 48, 74); c.fillStyle = ACC[th]; c.fillRect(24, y - 34, W - 48, 4); c.fillRect(24, y + 36, W - 48, 4); }
   else if (th === 'retro') { c.fillStyle = '#000'; c.fillRect(20, y - 38, W - 40, 82); c.fillStyle = '#2a2548'; c.fillRect(24, y - 34, W - 48, 74); }
   else { c.fillStyle = 'rgba(6,3,15,.82)'; c.fillRect(24, y - 34, W - 48, 74); c.strokeStyle = '#ff2a6d'; c.lineWidth = 1.5; c.strokeRect(24.5, y - 33.5, W - 49, 73); }
   txt(c, th, `${ZONES[b.z] === 0 ? '' : '第 ' + (b.z + 1) + ' 區　'}${ZNAME[th][b.z]}`, W / 2, y - 8, th === 'cyber' ? 20 : 22, th === 'sky' ? '#ff7a1a' : th === 'shink' ? '#e60012' : ACC[th] || (th === 'modern' ? '#ff5d73' : '#ffd23f'), 'center', true);
@@ -1364,7 +1497,7 @@ function resumeGame() {
 function toMenu() {
   state = 'menu'; G = null; stopMusic(); show(el.pause, false); show(el.over, false); show(el.menu, true); refreshMenu(); renderPreviews();
 }
-const CAUSE = { shink: '被新幹線撞到', bomb: '被炸彈炸到', car: '被汽車撞到', moto: '被機車撞到', train: '被火車撞到', plane: '被飛機撞到', ceil: '被天花板的尖刺刺中', spike: '踩到尖刺階梯', rock: '被落石砸中', fall: '掉出畫面底部' };
+const CAUSE = { tnt: '被炸彈車炸飛', btrain: '被火車撞到', shink: '被新幹線撞到', bomb: '被炸彈炸到', car: '被汽車撞到', moto: '被機車撞到', train: '被火車撞到', plane: '被飛機撞到', ceil: '被天花板的尖刺刺中', spike: '踩到尖刺階梯', rock: '被落石砸中', fall: '掉出畫面底部' };
 function gameOver() {
   state = 'over'; const g = G, th = S.theme;
   g.rec = g.floor > S.best[th];
@@ -1412,6 +1545,7 @@ function renderPreviews() {
     drawPlayer(c, th, 40, 32 - PH, 1, 0, false, 0, 1);
     if (th === 'sky') drawPlane(c, { x: 96, y: 14, dir: -1, kind: 'prop', s: .7 }, 0);
     if (th === 'train') drawTrain(c, { x: 84, y: 14, dir: -1, cars: 2, s: .55 }, 0);
+    if (th === 'bombtrain') { drawBTrain(c, { x: 88, y: 12, dir: -1, cars: 3, s: .43, k: .3 }, .2); c.save(); c.translate(24, 66); c.scale(.6, .6); drawBCar(c, 0, 0, 1, .1, .6); c.restore(); }
     if (th === 'shink') { drawShink(c, { x: 90, y: 12, dir: -1, cars: 3, s: .43 }, .2); drawBomb(c, { x: 22, y: 62, r: 20, st: 'boom', bt: .1 }, 0); }
     if (th === 'traffic') { drawRoad(c, { x: 92, y: 18, dir: -1, kind: 'car', col: '#ef4444', s: .62 }, 0); drawRoad(c, { x: 56, y: 10, dir: 1, kind: 'moto', col: '#3b82f6', s: .55 }, 0); drawPlane(c, { x: 100, y: 5, dir: -1, kind: 'prop', s: .4 }, 0); }
     // 兩側牆
